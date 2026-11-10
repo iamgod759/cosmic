@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VCF 9.1.1 — The Private Cloud Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,600&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F5F0; --card:#FFFFFF; --ink:#15171C; --mut:#5D6470; --line:#E6E2D8;
+  --ind:#4F46E5; --ind-soft:#EEF2FF; --vio:#7C3AED; --lime:#84CC16; --lime-soft:#F4FBE8;
+  --sky:#0EA5E9; --sky-soft:#E8F6FE; --amber:#F59E0B; --amber-soft:#FEF6E7;
+  --rose:#F43F5E; --rose-soft:#FEEDF0; --teal:#0D9488; --teal-soft:#E6F7F4;
+  --sh:0 12px 34px rgba(21,23,28,.07); --r:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Manrope',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+   radial-gradient(700px 420px at 88% -6%, rgba(124,58,237,.08), transparent 60%),
+   radial-gradient(640px 400px at -8% 30%, rgba(14,165,233,.07), transparent 60%),
+   radial-gradient(560px 380px at 60% 108%, rgba(132,204,22,.08), transparent 60%)}
+h1,h2,h3,.serif{font-family:'Fraunces',serif}
+::selection{background:rgba(79,70,229,.18)}
+a{color:inherit}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--paper)}::-webkit-scrollbar-thumb{background:#cfcbc0;border-radius:6px}::-webkit-scrollbar-thumb:hover{background:var(--ind)}
+
+/* ============ NAV (rebuilt, robust) ============ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(247,245,240,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1280px;margin:0:auto;padding:.7rem 1.4rem;display:flex;align-items:center;gap:1rem}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1rem;text-decoration:none;letter-spacing:-.2px;white-space:nowrap}
+.logo i{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--ind),var(--vio));display:grid;place-items:center;color:#fff;font-style:normal;font-size:.95rem;box-shadow:0 6px 16px rgba(79,70,229,.35)}
+.logo em{font-family:'Fraunces';font-style:italic;color:var(--ind)}
+.pills{display:flex;gap:.15rem;margin-left:auto;overflow-x:auto;scrollbar-width:none;max-width:62%}
+.pills::-webkit-scrollbar{display:none}
+.pills a{font-size:.78rem;font-weight:700;color:var(--mut);text-decoration:none;padding:.45rem .72rem;border-radius:99px;white-space:nowrap;transition:.2s;border:1px solid transparent}
+.pills a:hover{color:var(--ink);background:#fff;border-color:var(--line)}
+.pills a.on{color:#fff;background:var(--ind);border-color:var(--ind);box-shadow:0 4px 14px rgba(79,70,229,.35)}
+.nav-cta{margin-left:.4rem;font-size:.78rem;font-weight:800;color:#fff;background:var(--ink);padding:.5rem .95rem;border-radius:99px;text-decoration:none;white-space:nowrap;transition:.2s}
+.nav-cta:hover{background:var(--ind);transform:translateY(-1px)}
+.burger{display:none;margin-left:auto;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;flex-direction:column;gap:5px;align-items:center;justify-content:center}
+.burger span{display:block;width:18px;height:2px;background:var(--ink);border-radius:2px;transition:.3s}
+.burger.x span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger.x span:nth-child(2){opacity:0}
+.burger.x span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mmenu{position:fixed;inset:0;z-index:190;background:var(--paper);padding:6rem 2rem 2rem;display:none;flex-direction:column;gap:.2rem;overflow-y:auto}
+.mmenu.open{display:flex}
+.mmenu a{font-family:'Fraunces';font-size:1.7rem;font-weight:600;text-decoration:none;padding:.55rem 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.mmenu a small{font-family:'JetBrains Mono';font-size:.7rem;color:var(--mut)}
+.mmenu a:hover{color:var(--ind)}
+.prog{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--ind),var(--lime));z-index:210}
+
+/* dot rail */
+.dots{position:fixed;right:1.3rem;top:50%;transform:translateY(-50%);z-index:150;display:flex;flex-direction:column;gap:.65rem}
+.dots button{width:10px;height:10px;border-radius:50%;border:1.5px solid #b9b4a8;background:transparent;cursor:pointer;position:relative;transition:.25s;padding:0}
+.dots button:hover{border-color:var(--ind)}
+.dots button.on{background:var(--ind);border-color:var(--ind);transform:scale(1.35)}
+.dots button::after{content:attr(data-l);position:absolute;right:1.4rem;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:.66rem;font-weight:700;padding:.25rem .6rem;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.2s}
+.dots button:hover::after{opacity:1}
+@media(max-width:1180px){.dots{display:none}}
+
+/* ============ HERO ============ */
+.hero{max-width:1280px;margin:0 auto;padding:8.5rem 1.4rem 3rem}
+.hero-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:1.2rem;align-items:stretch}
+.badge{display:inline-flex;align-items:center;gap:.5rem;background:#fff;border:1px solid var(--line);border-radius:99px;padding:.4rem 1rem;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ind);box-shadow:var(--sh)}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(132,204,22,.25);animation:pl 2s infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h1{font-size:clamp(2.7rem,6.4vw,5rem);line-height:1.02;letter-spacing:-1.5px;font-weight:600;margin:1.3rem 0 1.1rem}
+.hero h1 em{font-style:italic;color:var(--ind)}
+.hero p.lead{font-size:1.06rem;color:var(--mut);max-width:56ch;margin-bottom:1.8rem}
+.cta{display:flex;gap:.8rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.6rem;border-radius:14px;font-weight:800;font-size:.9rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:.25s;font-family:inherit}
+.btn-p{background:var(--ind);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.35)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(79,70,229,.45)}
+.btn-g{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--sh)}
+.btn-g:hover{border-color:var(--ind);color:var(--ind);transform:translateY(-2px)}
+.hero-side{display:grid;grid-template-rows:auto auto 1fr;gap:1.2rem}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:1.1rem 1.2rem;box-shadow:var(--sh)}
+.stat b{font-family:'Fraunces';font-size:1.9rem;font-weight:700;color:var(--ind);display:block;line-height:1.1}
+.stat span{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.term{background:var(--ink);border-radius:var(--r);padding:1.2rem 1.3rem;color:#E8E8EE;font-family:'JetBrains Mono';font-size:.76rem;line-height:1.9;box-shadow:var(--sh);overflow:hidden;position:relative}
+.term::before{content:'● ● ●';position:absolute;top:.7rem;left:1.1rem;font-size:.6rem;letter-spacing:.35em;color:#5b5b6b}
+.term .t{margin-top:1.1rem}
+.term .g{color:var(--lime)}.term .c{color:#8b8b9d}.term .b{color:#93c5fd}
+
+/* ticker */
+.ticker{border-block:1px solid var(--line);background:#fff;overflow:hidden}
+.ticker-in{display:flex;gap:2.6rem;width:max-content;padding:.75rem 0;animation:mq 34s linear infinite;font-family:'JetBrains Mono';font-size:.74rem;font-weight:600;color:var(--mut);white-space:nowrap}
+.ticker-in b{color:var(--ind)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ============ SECTIONS ============ */
+.sec{max-width:1280px;margin:0 auto;padding:5.5rem 1.4rem;scroll-margin-top:92px}
+.kick{font-family:'JetBrains Mono';font-size:.72rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--ind);display:flex;align-items:center;gap:.7rem;margin-bottom:.9rem}
+.kick::before{content:'';width:26px;height:2px;background:var(--ind)}
+.sec h2{font-size:clamp(1.9rem,4vw,3rem);font-weight:600;letter-spacing:-1px;line-height:1.08;margin-bottom:.8rem}
+.sec h2 em{font-style:italic;color:var(--ind)}
+.lead{color:var(--mut);font-size:1.02rem;max-width:76ch;margin-bottom:2.4rem}
+.grid{display:grid;gap:1.2rem}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.6rem;box-shadow:var(--sh);position:relative;overflow:hidden;transition:.28s}
+.card:hover{transform:translateY(-4px);box-shadow:0 20px 44px rgba(21,23,28,.1);border-color:#d8d3c6}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--ac,var(--ind))}
+.card .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;margin-bottom:.9rem;background:var(--acs,var(--ind-soft))}
+.card h3{font-size:1.15rem;font-weight:600;margin-bottom:.45rem;letter-spacing:-.3px}
+.card p,.card li{font-size:.88rem;color:var(--mut);line-height:1.65}
+.card ul{list-style:none;margin-top:.5rem}
+.card li{padding:.3rem 0 .3rem 1.3rem;position:relative}
+.card li::before{content:'→';position:absolute;left:0;top:.3rem;color:var(--ac,var(--ind));font-weight:800;font-size:.8rem}
+.card b{color:var(--ink)}
+
+/* callouts */
+.note{border-radius:14px;padding:1.1rem 1.3rem;margin:1.5rem 0;font-size:.9rem;border:1px solid;background:var(--nb,var(--ind-soft));border-color:var(--nbd,#c7d2fe);color:var(--mut)}
+.note b{color:var(--ink)}
+.note .t{display:block;font-family:'JetBrains Mono';font-size:.68rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.35rem;color:var(--nc,var(--ind))}
+.note.lime{--nb:var(--lime-soft);--nbd:#d3eeb0;--nc:#4d7c0f}
+.note.amber{--nb:var(--amber-soft);--nbd:#fbd9a0;--nc:#b45309}
+.note.rose{--nb:var(--rose-soft);--nbd:#fbc4cd;--nc:#be123c}
+.note.teal{--nb:var(--teal-soft);--nbd:#b0e3da;--nc:#0f766e}
+
+/* flow */
+.flow{display:flex;flex-direction:column;gap:.5rem;max-width:760px;margin:1.8rem auto}
+.fnode{background:#fff;border:1px solid var(--line);border-radius:14px;padding:.9rem 1.2rem;display:flex;gap:1rem;align-items:center;box-shadow:var(--sh);transition:.25s}
+.fnode:hover{transform:translateX(5px);border-color:var(--ind)}
+.fnode .i{width:38px;height:38px;border-radius:10px;background:var(--ind-soft);display:grid;place-items:center;font-size:1.1rem;flex-shrink:0}
+.fnode h4{font-size:.95rem;font-weight:800;font-family:'Manrope'}
+.fnode p{font-size:.78rem;color:var(--mut)}
+.farr{text-align:center;color:var(--ind);font-size:.9rem;animation:fa 2s infinite}
+@keyframes fa{0%,100%{opacity:.3}50%{opacity:.9}}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin:1.5rem 0;background:#fff;box-shadow:var(--sh)}
+table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:660px}
+th{background:var(--ind-soft);padding:.9rem 1.1rem;text-align:left;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ind);font-weight:800}
+td{padding:.9rem 1.1rem;border-top:1px solid var(--line);color:var(--mut);vertical-align:top}
+td b{color:var(--ink)}
+tbody tr:hover td{background:#FBFAF6}
+
+/* tabs */
+.tabs{display:flex;gap:.35rem;background:#fff;border:1px solid var(--line);border-radius:14px;padding:.35rem;overflow-x:auto;scrollbar-width:none;margin-bottom:1.8rem;box-shadow:var(--sh)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:none;color:var(--mut);font-family:inherit;font-size:.83rem;font-weight:800;padding:.6rem 1.1rem;border-radius:10px;cursor:pointer;white-space:nowrap;transition:.2s}
+.tab:hover{color:var(--ink);background:var(--paper)}
+.tab.on{background:var(--ind);color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.35)}
+.pane{display:none;animation:fi .4s ease}
+.pane.on{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* steps */
+.steps{list-style:none;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:0 0 1.7rem 3.6rem}
+.steps li::before{content:counter(st,decimal-leading-zero);position:absolute;left:0;top:0;width:2.5rem;height:2.5rem;border-radius:14px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:'JetBrains Mono';font-weight:600;font-size:.85rem;box-shadow:var(--sh)}
+.steps li:nth-child(odd)::before{background:var(--ind)}
+.steps li:not(:last-child)::after{content:'';position:absolute;left:1.24rem;top:2.8rem;bottom:.3rem;width:2px;background:linear-gradient(var(--line),transparent)}
+.steps h4{font-size:1.02rem;font-weight:800;margin-bottom:.3rem;font-family:'Manrope'}
+.steps p{font-size:.88rem;color:var(--mut)}
+
+/* accordion */
+.acc{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:.8rem;overflow:hidden;box-shadow:var(--sh)}
+.acc-h{padding:1.1rem 1.4rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:800;font-size:.95rem;user-select:none}
+.acc-h:hover{background:#FBFAF6}
+.acc-h span{color:var(--ind);transition:.3s;font-size:.85rem;flex-shrink:0}
+.acc.open .acc-h span{transform:rotate(45deg)}
+.acc-b{max-height:0;overflow:hidden;transition:max-height .45s ease}
+.acc.open .acc-b{max-height:3000px}
+.acc-c{padding:0 1.4rem 1.4rem;font-size:.9rem;color:var(--mut)}
+.acc-c ul{padding-left:1.2rem;margin:.4rem 0}
+.acc-c li{margin-bottom:.35rem}
+.acc-c b{color:var(--ink)}
+
+/* code */
+.code{background:var(--ink);border-radius:14px;margin:1.3rem 0;overflow:hidden;box-shadow:var(--sh)}
+.code-h{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1.1rem;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.08);font-family:'JetBrains Mono';font-size:.72rem;color:#9a9aad}
+.code-h button{background:none;border:1px solid rgba(255,255,255,.18);color:#c9c9d6;border-radius:7px;padding:.22rem .6rem;font-size:.68rem;cursor:pointer;font-family:inherit}
+.code-h button:hover{color:#fff;border-color:#fff}
+.code pre{padding:1.1rem 1.3rem;overflow-x:auto;font-family:'JetBrains Mono';font-size:.78rem;line-height:1.8;color:#E8E8EE}
+.code .c{color:#7a7a8c}.code .k{color:#c4b5fd}.code .s{color:#86efac}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(28px);transition:.75s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+footer{border-top:1px solid var(--line);background:#fff;padding:3.2rem 1.4rem;text-align:center;color:var(--mut);font-size:.85rem;margin-top:4rem}
+footer b{color:var(--ink)}
+.btt{position:fixed;bottom:1.5rem;right:1.5rem;width:48px;height:48px;border-radius:14px;background:var(--ink);color:#fff;border:none;cursor:pointer;font-size:1.1rem;display:none;place-items:center;z-index:180;box-shadow:var(--sh);transition:.25s}
+.btt.on{display:grid}
+.btt:hover{background:var(--ind);transform:translateY(-3px)}
+
+@media(max-width:1000px){.hero-grid{grid-template-columns:1fr}.g3{grid-template-columns:repeat(2,1fr)}.pills{max-width:none}}
+@media(max-width:760px){
+  .pills,.nav-cta{display:none}
+  .burger{display:flex}
+  .g2,.g3{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:1fr 1fr}
+  .sec{padding:4rem 1.2rem}
+  .hero{padding-top:7rem}
+}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-in">
+    <a class="logo" href="#home"><i>☁</i>VCF&nbsp;<em>9.1.1</em>&nbsp;Playbook</a>
+    <div class="pills" id="pills">
+      <a href="#overview">Overview</a>
+      <a href="#new">What's New</a>
+      <a href="#arch">Architecture</a>
+      <a href="#components">Components</a>
+      <a href="#planning">Planning</a>
+      <a href="#install">Installation</a>
+      <a href="#domains">Domains</a>
+      <a href="#nsx">NSX</a>
+      <a href="#vsan">vSAN</a>
+      <a href="#vks">VKS</a>
+      <a href="#lifecycle">Lifecycle</a>
+      <a href="#ops">Operations</a>
+      <a href="#trouble">Troubleshooting</a>
+      <a href="#quick">Quick Ref</a>
+    </div>
+    <a class="nav-cta" href="#install">Start Deploying</a>
+    <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mmenu" id="mmenu">
+  <a href="#overview">Overview <small>01</small></a>
+  <a href="#new">What's New <small>02</small></a>
+  <a href="#arch">Architecture <small>03</small></a>
+  <a href="#components">Components <small>04</small></a>
+  <a href="#planning">Planning <small>05</small></a>
+  <a href="#install">Installation <small>06</small></a>
+  <a href="#domains">Workload Domains <small>07</small></a>
+  <a href="#nsx">NSX <small>08</small></a>
+  <a href="#vsan">vSAN ESA <small>09</small></a>
+  <a href="#vks">VKS <small>10</small></a>
+  <a href="#lifecycle">Lifecycle <small>11</small></a>
+  <a href="#ops">Operations <small>12</small></a>
+  <a href="#trouble">Troubleshooting <small>13</small></a>
+  <a href="#best">Best Practices <small>14</small></a>
+  <a href="#quick">Quick Reference <small>15</small></a>
+</div>
+
+<!-- DOT RAIL -->
+<nav class="dots" id="dots">
+  <button data-t="home" data-l="Home"></button>
+  <button data-t="overview" data-l="Overview"></button>
+  <button data-t="new" data-l="What's New"></button>
+  <button data-t="arch" data-l="Architecture"></button>
+  <button data-t="components" data-l="Components"></button>
+  <button data-t="planning" data-l="Planning"></button>
+  <button data-t="install" data-l="Installation"></button>
+  <button data-t="domains" data-l="Domains"></button>
+  <button data-t="nsx" data-l="NSX"></button>
+  <button data-t="vsan" data-l="vSAN"></button>
+  <button data-t="vks" data-l="VKS"></button>
+  <button data-t="lifecycle" data-l="Lifecycle"></button>
+  <button data-t="ops" data-l="Operations"></button>
+  <button data-t="trouble" data-l="Troubleshooting"></button>
+  <button data-t="quick" data-l="Quick Ref"></button>
+</nav>
+
+<!-- HERO -->
+<header class="hero" id="home">
+  <div class="hero-grid">
+    <div>
+      <span class="badge"><span class="dot"></span>VMware Cloud Foundation · Release 9.1.1</span>
+      <h1>The private cloud,<br><em>engineered</em> end&#8209;to&#8209;end.</h1>
+      <p class="lead">Everything about VCF 9.1.1 in one playbook — architecture, planning, bring-up, workload domains, NSX, vSAN ESA, VKS, lifecycle and day-2 operations. Written for engineers who deploy it for real.</p>
+      <div class="cta">
+        <a class="btn btn-p" href="#install">🚀 Jump to Installation</a>
+        <a class="btn btn-g" href="#arch">🏛️ Explore Architecture</a>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="stat-row">
+        <div class="stat"><b>6</b><span>Integrated pillars</span></div>
+        <div class="stat"><b>3</b><span>Min mgmt hosts (ESA)</span></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><b>500</b><span>VKS clusters / instance</span></div>
+        <div class="stat"><b>1</b><span>Unified lifecycle (BOM)</span></div>
+      </div>
+      <div class="term"><div class="t"><span class="c"># bring-up dependency order</span><br><span class="g">➜</span> vCenter <span class="c">→</span> <span class="b">vSAN ESA</span><br><span class="g">➜</span> NSX Managers + host prep<br><span class="g">➜</span> Edge cluster / Tier-0<br><span class="g">➜</span> VCF Operations <span class="c">(last)</span><br><span class="c"># validated · resumable · BOM-pinned</span></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker"><div class="ticker-in" id="tick">
+  <span><b>ESX 9</b> compute</span><span><b>vSAN ESA</b> NVMe-native</span><span><b>NSX 4.2</b> + VPC</span><span><b>VKS</b> Kubernetes</span><span><b>VCF Operations</b> fleet console</span><span><b>VCF Automation</b> catalog</span><span><b>Memory tiering</b> NVMe-as-RAM</span><span><b>Private AI</b> NVIDIA NIM</span><span><b>3-host</b> mgmt minimum</span><span><b>MTU 9000</b> end-to-end</span>
+</div></div>
+
+<!-- OVERVIEW -->
+<section class="sec" id="overview">
+  <div class="kick">Chapter 01 · Foundations</div>
+  <h2>What is VMware <em>Cloud Foundation</em>?</h2>
+  <p class="lead">VCF is the full software-defined data center delivered as <b>one integrated, lifecycle-managed product</b>: compute (vSphere/ESX), storage (vSAN), networking & security (NSX), Kubernetes (VKS), plus fleet operations and automation — deployed automatically in a validated design and patched together as a tested Bill of Materials (BOM).</p>
+  <div class="grid g3">
+    <div class="card rv" style="--ac:var(--ind);--acs:var(--ind-soft)"><div class="ic">📦</div><h3>One product, not four</h3><p>Hand-built stacks force you to design the integration and own every interop matrix. VCF encodes the validated design — the Installer deploys components in the right order with the right integration.</p></div>
+    <div class="card rv" style="--ac:var(--teal);--acs:var(--teal-soft)"><div class="ic">🔄</div><h3>One lifecycle</h3><p>Upgrades move the <b>whole stack</b> to a validated BOM combination — never solo component upgrades. Pre-checks, orchestrated rolling upgrades, validation gates.</p></div>
+    <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft)"><div class="ic">🏢</div><h3>Domain isolation</h3><p>Management Domain runs the platform machinery; each VI Workload Domain gets its own vCenter + NSX — tenants and business units separated at the <b>control-plane level</b>.</p></div>
+  </div>
+  <div class="note lime"><span class="t">The one-liner</span>VCF turns four products and their integration risk into <b>one platform with one lifecycle</b>. That is the entire value proposition — standardization plus lifecycle.</div>
+</section>
+
+<!-- WHAT'S NEW -->
+<section class="sec" id="new">
+  <div class="kick">Chapter 02 · Release Notes</div>
+  <h2>What's new — 5.x → 9 → 9.1 → <em>9.1.1</em></h2>
+  <p class="lead">The Broadcom-era redesign. Know these shifts cold — they're the first currency-check questions in any VCF conversation.</p>
+  <div class="tw rv"><table>
+    <thead><tr><th>Area</th><th>Before (4.x / 5.x)</th><th>VCF 9 / 9.1 / 9.1.1</th></tr></thead>
+    <tbody>
+      <tr><td><b>Deployment tool</b></td><td>Throwaway Cloud Builder VM + Excel workbook</td><td><b>Persistent VCF Installer</b> appliance — guided UI that stays for day-2 (add domains, converge existing vSphere)</td></tr>
+      <tr><td><b>Fleet management</b></td><td>SDDC Manager + Aria Operations (separate)</td><td><b>VCF Operations</b> — merged, mandatory: health, capacity, certs, passwords, lifecycle</td></tr>
+      <tr><td><b>Self-service</b></td><td>Aria Automation / vRA</td><td><b>VCF Automation</b> — first-class catalog & blueprint layer</td></tr>
+      <tr><td><b>Compute</b></td><td>ESXi 7/8, vSphere 7/8</td><td><b>ESX 9 / vSphere 9</b> — renamed hypervisor, AI-aware scheduling, Device Groups for multi-GPU</td></tr>
+      <tr><td><b>Storage</b></td><td>vSAN OSA (disk groups) / ESA optional</td><td><b>vSAN 9 ESA default</b> + <b>memory tiering</b> (NVMe as overflow RAM)</td></tr>
+      <tr><td><b>Networking</b></td><td>NSX 3.x/4.0 classic constructs</td><td><b>NSX 4.2.x</b> + <b>NSX VPC</b> — AWS-style tenant self-service from vCenter</td></tr>
+      <tr><td><b>Kubernetes</b></td><td>Tanzu / TKG branding</td><td><b>VKS</b> — up to 500 clusters/instance, ~75% faster provisioning (9.1)</td></tr>
+      <tr><td><b>Minimums</b></td><td>Mgmt 4 hosts; workload 3+</td><td><b>Mgmt 3 hosts</b> (vSAN ESA); <b>workload 2 hosts</b> with NFS/FC principal storage</td></tr>
+      <tr><td><b>AI</b></td><td>—</td><td><b>Private AI Foundation</b> (9.1): NVIDIA NIM, vGPU profiles, GPU-aware VKS</td></tr>
+      <tr><td><b>9.1.1 specifically</b></td><td>—</td><td>Cumulative maintenance release on the 9.1 line — updated BOM (ESX/vSAN/NSX/Operations builds), security & stability fixes. Confirm exact component versions in the 9.1.1 release notes & BOM before deploying.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note amber"><span class="t">Currency check</span>Quoting specific 9.1/9.1.1 numbers (500 VKS clusters, 3-host minimums, memory tiering) signals you're current — but always caveat that maximums move between releases and verify against the BOM for your target build.</div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="sec" id="arch">
+  <div class="kick">Chapter 03 · Architecture</div>
+  <h2>Domains, planes & the <em>fleet model</em></h2>
+  <p class="lead">VCF's topology is a hierarchy of isolated domains managed by one fleet console.</p>
+  <div class="flow rv">
+    <div class="fnode"><span class="i">🌐</span><div><h4>Cloud Services Layer</h4><p>Broadcom download depot, license portal, HCX, cloud integrations</p></div></div>
+    <div class="farr">↓</div>
+    <div class="fnode"><span class="i">🧠</span><div><h4>VCF Operations (+ VCF Automation)</h4><p>Mandatory fleet console: health, capacity, lifecycle, certs, passwords, drift — absorbed SDDC Manager + Aria Operations</p></div></div>
+    <div class="farr">↓</div>
+    <div class="fnode"><span class="i">🏢</span><div><h4>Management Domain (3+ hosts)</h4><p>The platform's own home: vCenter(s), NSX Managers, VCF Operations/Automation VMs, vSAN</p></div></div>
+    <div class="farr">↓</div>
+    <div class="fnode"><span class="i">📦</span><div><h4>VI Workload Domains (many)</h4><p>Isolated app environments — each with its own vCenter + NSX instance and clusters</p></div></div>
+    <div class="farr">↓</div>
+    <div class="fnode"><span class="i">🖥️</span><div><h4>Physical Infrastructure</h4><p>Validated hosts (VCG/ReadyNodes), 25GbE+ spine-leaf, NVMe; BGP to ToR</p></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card rv" style="--ac:var(--ind);--acs:var(--ind-soft)"><div class="ic">🏢</div><h3>Management Domain</h3><p>The first domain built during bring-up. Runs the machinery that operates the fleet. Minimum <b>3 hosts</b> on vSAN ESA. You do not run customer workloads here by design (blast-radius purity).</p></div>
+    <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">📦</div><h3>VI Workload Domain</h3><p>Created on demand for applications. Own vCenter + NSX = control-plane isolation, not just folders. As few as <b>2 hosts</b> when using NFS/FC principal storage. Clusters added/expanded per domain.</p></div>
+  </div>
+  <div class="note"><span class="t">Design judgement</span>12-host customer wanting mgmt + prod + dev separation? Usually: <b>one management domain (3–4 hosts) + one VI workload domain</b> with separate prod/dev clusters — separation via clusters, resource pools, RBAC and NSX policy. Multiple workload domains only when compliance demands hard control-plane isolation.</div>
+</section>
+
+<!-- COMPONENTS -->
+<section class="sec" id="components">
+  <div class="kick">Chapter 04 · The Stack</div>
+  <h2>Six pillars, <em>one platform</em></h2>
+  <p class="lead">Every VCF instance ships these integrated components at BOM-pinned versions.</p>
+  <div class="grid g3">
+    <div class="card rv" style="--ac:var(--ind);--acs:var(--ind-soft)"><div class="ic">🖥️</div><h3>ESX / vSphere 9</h3><ul><li>Hypervisor + vCenter per domain</li><li>DRS, HA, vMotion, EVC</li><li>Trust Authority, encrypted vMotion</li><li>GPU passthrough / vGPU / Device Groups</li></ul></div>
+    <div class="card rv" style="--ac:var(--amber);--acs:var(--amber-soft)"><div class="ic">💾</div><h3>vSAN 9 (ESA)</h3><ul><li>NVMe-native single-tier pool</li><li>No disk groups; RAID-5/6 near RAID-1 speed</li><li>Storage Policy-Based Management</li><li>Memory tiering for AI / large-VM workloads</li></ul></div>
+    <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">🔀</div><h3>NSX 4.2.x</h3><ul><li>Tier-0/Tier-1, Edge clusters, BGP</li><li>Distributed Firewall at every vNIC</li><li>NSX VPC tenant self-service</li><li>Gateway FW, IDS/IPS, Federation</li></ul></div>
+    <div class="card rv" style="--ac:var(--teal);--acs:var(--teal-soft)"><div class="ic">🐳</div><h3>VKS (Kubernetes)</h3><ul><li>Supervisor + vSphere Namespaces</li><li>Up to 500 clusters per instance</li><li>PVC → vSAN policy object via CNS</li><li>LoadBalancer → NSX/Avi VIP</li></ul></div>
+    <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft)"><div class="ic">🧠</div><h3>VCF Operations</h3><ul><li>Fleet health & capacity analytics</li><li>BOM-driven lifecycle upgrades</li><li>Certificate & password management</li><li>Drift + compliance reporting</li></ul></div>
+    <div class="card rv" style="--ac:var(--vio);--acs:var(--ind-soft)"><div class="ic">🤖</div><h3>VCF Automation</h3><ul><li>Self-service catalog & blueprints</li><li>Provisioning workflows</li><li>Successor of Aria Automation / vRA</li><li>API-first, GitOps friendly</li></ul></div>
+  </div>
+</section>
+
+<!-- PLANNING -->
+<section class="sec" id="planning">
+  <div class="kick">Chapter 05 · Day-0</div>
+  <h2>Planning & <em>prerequisites</em></h2>
+  <p class="lead">Bring-up automation faithfully builds whatever you specify — so design inputs are where projects are won or lost.</p>
+  <div class="grid g2">
+    <div>
+      <div class="acc rv open"><div class="acc-h">🖥️ Hardware & compatibility <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+        <li>Hosts on the <b>VCG / vSAN ESA ReadyNodes</b> list — certified NVMe, no SATA/SAS for ESA</li>
+        <li>Firmware/driver matrix aligned to the BOM</li>
+        <li>Mgmt: <b>3+ hosts</b>; workload: <b>2+</b> with NFS/FC principal storage</li></ul></div></div></div>
+      <div class="acc rv"><div class="acc-h">🌐 Network design <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+        <li>25GbE+; <b>MTU 9000 end-to-end</b> on TEP & vSAN VLANs (1600 absolute minimum for NSX)</li>
+        <li>VLANs: Management, vMotion, vSAN, NSX TEP, VM traffic</li>
+        <li>BGP AS numbers, peer IPs, timers/BFD agreed with the network team</li></ul></div></div></div>
+      <div class="acc rv"><div class="acc-h">🕰️ DNS, NTP & identity <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+        <li><b>DNS forward AND reverse (PTR)</b> for every component — cert/trust operations fail mysteriously without it</li>
+        <li>Shared, reliable NTP — clock skew breaks cluster joins</li>
+        <li>AD identity source + RBAC model planned</li></ul></div></div></div>
+      <div class="acc rv"><div class="acc-h">🔑 Licensing & binaries <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+        <li>Broadcom download token for the Installer</li>
+        <li>VCF subscription licenses (per-core; min 16 cores/CPU)</li>
+        <li>CA-signed certificate plan (or accept VCF-managed CA)</li></ul></div></div></div>
+    </div>
+    <div>
+      <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">🌊</div><h3>Network pools explained</h3>
+        <p>A <b>network pool</b> is a named set of subnets VCF uses to <b>auto-assign host networking</b> for a domain — typically vMotion and vSAN (NSX host TEP addressing comes from its own pool). When you commission hosts, VCF hands out IPs from the pool instead of you configuring each host manually.</p>
+        <div class="tw" style="margin:1rem 0 0;box-shadow:none"><table>
+          <thead><tr><th>Pool</th><th>Used for</th><th>Sizing tip</th></tr></thead>
+          <tbody>
+            <tr><td><b>vMotion</b></td><td>Live migration traffic</td><td>/24 per domain usually ample</td></tr>
+            <tr><td><b>vSAN</b></td><td>Storage traffic (ESA)</td><td>MTU 9000 mandatory</td></tr>
+            <tr><td><b>NSX TEP</b></td><td>GENEVE overlay tunnels</td><td>Separate Edge TEP subnet for clean troubleshooting</td></tr>
+          </tbody></table></div>
+      </div>
+      <div class="note rose"><span class="t">The #1 bring-up killer</span>A wrong VLAN, missing PTR record, or a single 1500-MTU hop doesn't fail loudly at design time — it fails <b>halfway through bring-up</b> or later as intermittent overlay/vSAN latency. Validate DNS/NTP/VLAN/MTU before you click Start.</div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALL -->
+<section class="sec" id="install">
+  <div class="kick">Chapter 06 · Day-1</div>
+  <h2>Installation & management domain <em>bring-up</em></h2>
+  <p class="lead">The VCF Installer replaces Cloud Builder: deploy once, use forever — for bring-up, adding domains, and converging existing vSphere.</p>
+  <div class="tabs rv" id="instTabs">
+    <button class="tab on" data-p="p1">1 · Installer Deploy</button>
+    <button class="tab" data-p="p2">2 · Wizard & Validation</button>
+    <button class="tab" data-p="p3">3 · Automated Bring-Up</button>
+    <button class="tab" data-p="p4">4 · Post Bring-Up</button>
+  </div>
+  <div class="pane on" id="p1">
+    <ol class="steps">
+      <li><h4>Deploy the VCF Installer appliance</h4><p>Import the OVA to a management ESXi host. Set hostname, management IP, DNS, NTP and admin password. Unlike Cloud Builder, this appliance <b>persists</b> for day-2 operations.</p></li>
+      <li><h4>Add the Broadcom download token</h4><p>The Installer uses the token to pull the VCF 9.1.1 bundle from the Broadcom depot.</p></li>
+      <li><h4>Stage all component binaries</h4><p>ESX 9, vCenter, NSX 4.2.x, vSAN metadata, VCF Operations/Automation images — staged locally so bring-up needs no internet mid-flight.</p></li>
+    </ol>
+  </div>
+  <div class="pane" id="p2">
+    <ol class="steps">
+      <li><h4>Run the guided wizard</h4><p>Hosts, network pools (VLANs/MTU), DNS/NTP, credentials, storage choice (vSAN ESA / NFS / FC principal), licenses — this replaces the old Excel parameter workbook.</p></li>
+      <li><h4>Automated validation</h4><p>The Installer audits everything first: DNS forward/reverse, NTP sync, VLAN reachability, MTU path, host readiness, license validity.</p></li>
+      <li><h4>Clear every finding</h4><p>Do not proceed with warnings. Each finding maps to a design input — fix the input, re-run validation.</p></li>
+    </ol>
+    <div class="code"><div class="code-h"><span>validate-mtu.sh · prove the jumbo path before bring-up</span><button onclick="cp(this)">copy</button></div>
+<pre><span class="c"># don't-fragment jumbo test between two host TEPs</span>
+<span class="k">vmkping</span> ++netstack=vxlan &lt;remote-TEP-IP&gt; -d -s <span class="s">8972</span>
+<span class="c"># small pings pass + jumbo fails  →  path-MTU problem on the underlay</span></pre></div>
+  </div>
+  <div class="pane" id="p3">
+    <p style="color:var(--mut);font-size:.92rem;margin-bottom:1rem">Click Start — the Installer builds the Management Domain in strict dependency order:</p>
+    <div class="flow">
+      <div class="fnode"><span class="i">1️⃣</span><div><h4>vCenter</h4><p>First — NSX needs a compute manager to register against</p></div></div>
+      <div class="farr">↓</div>
+      <div class="fnode"><span class="i">2️⃣</span><div><h4>vSAN cluster (ESA)</h4><p>Storage before anything that needs a datastore</p></div></div>
+      <div class="farr">↓</div>
+      <div class="fnode"><span class="i">3️⃣</span><div><h4>NSX Manager cluster (3-node) + host prep</h4><p>Transport nodes, TEPs from pool, overlay ready</p></div></div>
+      <div class="farr">↓</div>
+      <div class="fnode"><span class="i">4️⃣</span><div><h4>Edge cluster + Tier-0 (if selected)</h4><p>North-south boundary; BGP configured day-2</p></div></div>
+      <div class="farr">↓</div>
+      <div class="fnode"><span class="i">5️⃣</span><div><h4>VCF Operations (+ Automation)</h4><p>Last — it manages what now exists</p></div></div>
+    </div>
+    <div class="note lime"><span class="t">Interview gold</span>The order is the answer: <b>vCenter before NSX</b> (NSX needs a compute manager), <b>storage before workloads</b>, <b>Operations last</b>. If asked to build by hand, the same dependency order applies.</div>
+  </div>
+  <div class="pane" id="p4">
+    <ol class="steps">
+      <li><h4>Validate the result</h4><p>Health green across VCF Operations; NSX cluster STABLE; vSAN healthy; BGP Established if Edges deployed.</p></li>
+      <li><h4>Take the first backups</h4><p>VCF Operations + NSX Manager config backups to SFTP <b>before any workload lands</b>.</p></li>
+      <li><h4>Begin day-2 configuration</h4><p>BGP/uplinks, segments, T1s, DFW policy, identity/RBAC, CA-signed certs via VCF Operations.</p></li>
+    </ol>
+    <div class="note"><span class="t">Duration</span>Bring-up ≈ <b>2–4 hours automated</b> once validation is clean. Total greenfield engagement (planning → handover) typically 2–3 days.</div>
+  </div>
+</section>
+
+<!-- DOMAINS -->
+<section class="sec" id="domains">
+  <div class="kick">Chapter 07 · Scaling</div>
+  <h2>Workload domains & host <em>commissioning</em></h2>
+  <p class="lead">Scaling the fleet after bring-up: new domains, new clusters, new hosts — all driven from the Installer / VCF Operations.</p>
+  <ol class="steps rv">
+    <li><h4>Create network pools for the domain</h4><p>vMotion / vSAN subnets (TEP from the NSX pool). Pools can serve multiple domains.</p></li>
+    <li><h4>Commission hosts</h4><p>Add ESX hosts to VCF inventory with credentials; VCF validates DNS, version vs BOM, storage eligibility, then auto-configures vMotion/vSAN/TEP from the pool.</p></li>
+    <li><h4>Create the VI Workload Domain</h4><p>Choose hosts, storage (vSAN ESA or NFS/FC principal), enable NSX. VCF deploys a <b>new vCenter + NSX instance</b> automatically.</p></li>
+    <li><h4>Add clusters / expand later</h4><p>Clusters can be added per domain; hosts commissioned in batches. vSAN rebalancing and NSX config handled by the platform.</p></li>
+  </ol>
+  <div class="tw rv"><table>
+    <thead><tr><th>Principal storage</th><th>Min hosts (workload)</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td><b>vSAN ESA</b></td><td>3 recommended / 2 supported configs</td><td>Hyperconverged, default choice</td></tr>
+      <tr><td><b>NFS</b></td><td>2</td><td>Existing NAS investment</td></tr>
+      <tr><td><b>FC / vVols</b></td><td>2</td><td>Brownfield SAN estates — onboard current hardware</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- NSX -->
+<section class="sec" id="nsx">
+  <div class="kick">Chapter 08 · Networking & Security</div>
+  <h2>NSX inside VCF — automated vs <em>what you own</em></h2>
+  <p class="lead">VCF deploys the NSX platform; you still design the network. Know the boundary.</p>
+  <div class="grid g2">
+    <div class="card rv" style="--ac:var(--teal);--acs:var(--teal-soft)"><div class="ic">🤖</div><h3>Automated by VCF</h3><ul>
+      <li>3-node NSX Manager cluster per domain</li>
+      <li>vCenter registration as compute manager</li>
+      <li>Host preparation of every cluster (transport nodes, TEPs from pool)</li>
+      <li>Edge cluster + Tier-0 when selected in the wizard</li></ul></div>
+    <div class="card rv" style="--ac:var(--amber);--acs:var(--amber-soft)"><div class="ic">✍️</div><h3>You design & configure</h3><ul>
+      <li>Design inputs: VLANs, TEP pools, MTU, BGP AS/peers, uplink design</li>
+      <li>Day-2: segments, Tier-1s, DFW policy, NAT, LB (Avi), VPNs</li>
+      <li>Tenancy model: classic constructs vs <b>NSX VPC</b></li>
+      <li>Route redistribution: T1 advertises → T0 redistributes into BGP</li></ul></div>
+  </div>
+  <div class="note"><span class="t">NSX VPC (the 9.x headline)</span>Tenants get AWS-style self-service networking consumed <b>from vCenter</b>: platform team sets guardrails once (IP blocks, connectivity profiles, Edge cluster); teams create their own VPCs, subnets, NAT and security groups without touching NSX Manager. Underneath it's still T1s/segments/DFW. Choose VPC when tenants are dev teams; stick to classic when a central network team owns every object.</div>
+  <div class="note rose"><span class="t">Classic failure signature</span>Same-host VM traffic works, cross-host fails → <b>underlay MTU mismatch</b>. Confirm with the don't-fragment jumbo vmkping between TEPs.</div>
+</section>
+
+<!-- VSAN -->
+<section class="sec" id="vsan">
+  <div class="kick">Chapter 09 · Storage</div>
+  <h2>vSAN 9 ESA & <em>memory tiering</em></h2>
+  <p class="lead">The default storage architecture in VCF 9 — and the AI-era headline feature.</p>
+  <div class="tw rv"><table>
+    <thead><tr><th></th><th>OSA (Original)</th><th>ESA (Express) — default</th></tr></thead>
+    <tbody>
+      <tr><td><b>Layout</b></td><td>Disk groups: cache tier + capacity tier</td><td>NVMe-native single-tier pool, no disk groups</td></tr>
+      <tr><td><b>Failure blast radius</b></td><td>Lose cache disk → whole disk group offline</td><td>Device loss affects only that device's data</td></tr>
+      <tr><td><b>RAID-5/6</b></td><td>Performance penalty</td><td>Near RAID-1 performance; ~1.33× overhead (vs 2× mirror)</td></tr>
+      <tr><td><b>HCL</b></td><td>Broader (SAS/SATA ok)</td><td>Stricter: certified NVMe ReadyNodes only</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="card rv" style="--ac:var(--amber);--acs:var(--amber-soft)"><div class="ic">🛡️</div><h3>Storage policies (FTT)</h3><ul>
+      <li><b>FTT=1 RAID-1:</b> 2 mirrors + witness, 2× cost, fastest</li>
+      <li><b>FTT=1 RAID-5:</b> erasure coding, ~1.33× cost — common default in ESA</li>
+      <li><b>FTT=2 RAID-6:</b> survives 2 failures, needs 6+ hosts</li></ul></div>
+    <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft)"><div class="ic">📏</div><h3>Capacity discipline</h3><p>Keep utilisation <b>below 70–80%</b>. vSAN needs slack for resyncs/rebuilds and policy changes. Approaching full, rebuilds struggle silently; at the extreme objects go read-only. Alert at 70%, act at 80%.</p></div>
+    <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">🌉</div><h3>Stretched clusters</h3><p>Hard gate: <b>≤5 ms RTT</b> between data sites + third-site witness. If the link can't meet it, the honest design is vSAN per site + replication/DR (Live Recovery) — not stretched.</p></div>
+  </div>
+  <div class="note lime"><span class="t">Memory tiering (9.x headline)</span>Hosts use an <b>NVMe device as overflow RAM</b> — cold pages spill to NVMe so working sets far larger than DRAM run. The enabler for large databases, dense VDI and especially <b>AI/LLM serving</b> where model memory dominates.</div>
+</section>
+
+<!-- VKS -->
+<section class="sec" id="vks">
+  <div class="kick">Chapter 10 · Kubernetes</div>
+  <h2>VKS — Kubernetes <em>native</em> to the platform</h2>
+  <p class="lead">The successor branding of vSphere with Tanzu / TKG. A VCF engineer must deploy it and explain how it consumes the stack.</p>
+  <div class="grid g2">
+    <div class="card rv" style="--ac:var(--teal);--acs:var(--teal-soft)"><div class="ic">🧠</div><h3>Supervisor</h3><p>The control layer created when you enable <b>Workload Management</b> on a cluster — exposes the Kubernetes API on top of vSphere and orchestrates everything below it.</p></div>
+    <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">📐</div><h3>vSphere Namespace</h3><p>A team-sized slice: CPU/memory/storage quotas, permissions, available storage & VM classes. The <b>guardrail unit</b> — teams operate freely inside; platform team controls the boundaries.</p></div>
+  </div>
+  <div class="note lime"><span class="t">The sentence that lands</span>"Kubernetes objects map down onto platform objects — <b>PVC → vSAN policy object</b> (via CNS), <b>LoadBalancer → NSX/Avi VIP</b>, <b>namespace → T1 + segments</b>." It shows you see the full stack — the point of a VCF L3.</div>
+  <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft);margin-top:1.2rem"><div class="ic">🤖</div><h3>Private AI Foundation (9.1+)</h3><p>VCF supplies the cloud, NVIDIA supplies GPUs + AI Enterprise (NIM microservices, operators), VKS runs it. Platform enablers: vGPU profiles to slice large GPUs across teams, GPU-aware VKS clusters, vSAN for datasets, memory tiering for large-model hosts, NSX ring-fencing the AI domain.</p></div>
+</section>
+
+<!-- LIFECYCLE -->
+<section class="sec" id="lifecycle">
+  <div class="kick">Chapter 11 · Day-2</div>
+  <h2>Lifecycle, certs, passwords & <em>backups</em></h2>
+  <p class="lead">VCF's core promise — and PSO's bread-and-butter deliverable.</p>
+  <ol class="steps rv">
+    <li><h4>Plan against the BOM</h4><p>VCF upgrades move the <b>whole stack</b> to a validated combination. Check target release notes + skip-level rules.</p></li>
+    <li><h4>Pre-flight</h4><p>Fresh verified backups (and a <b>tested restore</b>), all health green, no expiring certs/passwords mid-window, capacity for rolling host upgrades.</p></li>
+    <li><h4>Run automated pre-checks</h4><p>In VCF Operations — clear <b>every</b> warning. Never "proceed anyway" in production.</p></li>
+    <li><h4>Execute per domain, management first</h4><p>Platform-driven order: VCF Operations/mgmt components → NSX → vCenter → ESX hosts (rolling, one at a time, vMotion-evacuated).</p></li>
+    <li><h4>Validation gates between phases</h4><p>BGP up, vSAN resync clean, workloads healthy — with a stop/rollback decision at each gate.</p></li>
+    <li><h4>Post</h4><p>Re-run health, update as-builts, capture lessons for the runbook.</p></li>
+  </ol>
+  <div class="grid g2">
+    <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft)"><div class="ic">🔐</div><h3>Certs & passwords</h3><p>Centrally via VCF Operations: generate CSRs, install CA-signed certs across vCenter/NSX/platform; rotate service passwords on schedule with audit trail. <b>Standard:</b> cert expiry alerting at 90 days; both actions rehearsed — expired certs and forgotten service passwords are two of the most common platform outages in the field.</p></div>
+    <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">💾</div><h3>Backup posture</h3><ul>
+      <li><b>VCF Operations / mgmt:</b> scheduled SFTP backups</li>
+      <li><b>NSX Managers:</b> own config backups (SFTP); restore rebuilds cluster from fresh appliance</li>
+      <li><b>vCenter:</b> file-based appliance backups per domain</li>
+      <li><b>vSAN protects data, not platform config</b> — different problems; say so explicitly</li>
+      <li><b>Drill the restore.</b> An untested backup is a hope, not a plan.</li></ul></div>
+  </div>
+</section>
+
+<!-- OPS -->
+<section class="sec" id="ops">
+  <div class="kick">Chapter 12 · Operations</div>
+  <h2>VCF Operations — the <em>fleet console</em></h2>
+  <p class="lead">Mandatory in VCF 9 (it absorbed SDDC Manager + Aria Operations — a favourite currency-check fact).</p>
+  <div class="grid g3">
+    <div class="card rv" style="--ac:var(--ind);--acs:var(--ind-soft)"><div class="ic">🗺️</div><h3>Fleet management</h3><p>Every VCF instance, domain and host in one console; host commissioning and domain creation.</p></div>
+    <div class="card rv" style="--ac:var(--teal);--acs:var(--teal-soft)"><div class="ic">❤️</div><h3>Health & alerts</h3><p>Scored health per component with guided remediation.</p></div>
+    <div class="card rv" style="--ac:var(--sky);--acs:var(--sky-soft)"><div class="ic">📈</div><h3>Capacity analytics</h3><p>Utilisation, right-sizing, run-out forecasting — "storage exhausts in March".</p></div>
+    <div class="card rv" style="--ac:var(--amber);--acs:var(--amber-soft)"><div class="ic">🔄</div><h3>Lifecycle</h3><p>Downloads validated bundles; upgrades the entire stack in tested order.</p></div>
+    <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft)"><div class="ic">🧼</div><h3>Hygiene</h3><p>Certificate & password rotation, config-drift and compliance reporting.</p></div>
+    <div class="card rv" style="--ac:var(--vio);--acs:var(--ind-soft)"><div class="ic">🤖</div><h3>9.1+ intelligence</h3><p>AI-driven remediation recommendations and predictive capacity analytics in newer builds.</p></div>
+  </div>
+</section>
+
+<!-- TROUBLE -->
+<section class="sec" id="trouble">
+  <div class="kick">Chapter 13 · Escalations</div>
+  <h2>Troubleshooting the <em>platform</em></h2>
+  <p class="lead">The failures an L3 is expected to drive — methodically, with evidence.</p>
+  <div class="acc rv open"><div class="acc-h">Bring-up fails partway through <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+    <li><b>Read the task view first</b> — the Installer shows exactly which subtask failed. Resist jumping to logs before knowing the failed step.</li>
+    <li><b>Classify:</b> validation failure (fix input, retry) vs deployment failure (investigate the component being built).</li>
+    <li><b>Usual suspects in order:</b> DNS forward/reverse for the failing component → NTP sync → VLAN/MTU reachability → credentials/permissions.</li>
+    <li><b>Gather evidence</b> with an SoS/support bundle <i>before</i> changing anything.</li>
+    <li><b>Fix and retry</b> — bring-up is <b>resumable from the failed task</b>; you don't restart from zero.</li>
+    <li>Blocked? Open the Broadcom SR with the bundle attached; communicate impact/ETA proactively.</li></ul></div></div></div>
+  <div class="acc rv"><div class="acc-h">Host commissioning keeps failing <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+    <li><b>DNS:</b> forward AND reverse, resolvable from platform components</li>
+    <li><b>ESX state:</b> correct version per BOM; clean install; not previously in another NSX/vSAN config (stale VIBs/partitions)</li>
+    <li><b>Credentials:</b> root password as supplied; SSH/lockdown state as the workflow requires</li>
+    <li><b>Network:</b> management VLAN reachable; pool has free IPs; vSAN/vMotion VLANs trunked to this host's uplinks</li>
+    <li><b>Storage:</b> ESA → certified NVMe, empty/eligible (no leftover partitions)</li>
+    <li><b>Time:</b> NTP aligned — cert/trust operations fail mysteriously with clock skew</li></ul></div></div></div>
+  <div class="acc rv"><div class="acc-h">Intermittent vSAN latency <span>＋</span></div><div class="acc-b"><div class="acc-c"><ul>
+    <li><b>Scope it:</b> one host's workloads (local) vs everywhere (network)</li>
+    <li><b>vSAN health first</b> (Skyline): congestion, resync in progress, component health, HCL/firmware drift</li>
+    <li><b>Is a resync running?</b> — a rebuild after device loss or policy change saturates the vSAN network and presents exactly as intermittent latency. The experienced first question.</li>
+    <li><b>Network layer:</b> vSAN VLAN MTU consistency, NIC errors/drops, uplink saturation</li>
+    <li><b>Capacity:</b> &gt;80% full changes behaviour — check slack</li>
+    <li>Then per-VM: policy (RAID level), noisy neighbours, host-local contention</li></ul></div></div></div>
+  <div class="acc rv"><div class="acc-h">Evidence for a Broadcom SR <span>＋</span></div><div class="acc-b"><div class="acc-c">
+    <p>An SoS/support bundle from the affected components (Operations can collect fleet-wide), the exact task/step + timestamps, what changed recently (upgrades, cert rotations, network changes), and an impact statement. A well-evidenced SR skips the first two days of back-and-forth — and driving it crisply in front of the customer is part of the PSO job.</p></div></div></div>
+</section>
+
+<!-- BEST -->
+<section class="sec" id="best">
+  <div class="kick">Chapter 14 · Field Wisdom</div>
+  <h2>Best practices — greenfield & <em>brownfield</em></h2>
+  <div class="grid g2">
+    <div class="card rv" style="--ac:var(--teal);--acs:var(--teal-soft)"><div class="ic">✅</div><h3>Do</h3><ul>
+      <li>Validate DNS (fwd+rev), NTP, VLANs, MTU 9000 before anything else</li>
+      <li>Use the Installer wizard + clear every validation finding</li>
+      <li>Backups first, restore drilled, then workloads</li>
+      <li>Let VCF Operations drive all lifecycle — no solo component upgrades</li>
+      <li>Keep vSAN under 70–80%; forecast run-out dates</li>
+      <li>Document every deviation in the as-built</li>
+      <li>Hand over runbooks + hypercare, not just a working platform</li></ul></div>
+    <div class="card rv" style="--ac:var(--rose);--acs:var(--rose-soft)"><div class="ic">🚫</div><h3>Never</h3><ul>
+      <li>Converge or upgrade a degraded estate</li>
+      <li>Remediate/upgrade multiple hosts at once without capacity proof</li>
+      <li>"Proceed anyway" past pre-check warnings in production</li>
+      <li>Force unsupported hosts into VCF (HCL failures stay legacy until refresh)</li>
+      <li>Assume a backup works without testing the restore</li>
+      <li>Skip validation silently to hit a date — compress with eyes open, with written sign-off</li></ul></div>
+  </div>
+</section>
+
+<!-- QUICK -->
+<section class="sec" id="quick">
+  <div class="kick">Chapter 15 · Cheat Sheet</div>
+  <h2>Rapid-fire <em>reference</em></h2>
+  <p class="lead">One-line answers — hesitation here reads as inexperience.</p>
+  <div class="tw rv"><table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>What replaced Cloud Builder?</td><td><b>Persistent VCF Installer appliance</b> (guided UI, stays for day-2)</td></tr>
+      <tr><td>What replaced SDDC Manager + Aria Operations?</td><td><b>VCF Operations</b> — merged, mandatory in VCF 9</td></tr>
+      <tr><td>Management domain minimum hosts (ESA)?</td><td><b>3</b> (down from 4). Workload: as few as <b>2</b> with NFS/FC principal storage</td></tr>
+      <tr><td>Bring-up component order?</td><td><b>vCenter → vSAN → NSX (+Edges) → VCF Operations</b></td></tr>
+      <tr><td>What is a network pool?</td><td>Named subnets VCF uses to auto-assign host vMotion/vSAN (and TEP) addressing</td></tr>
+      <tr><td>DRS vs HA in one line?</td><td>DRS optimises running VMs via vMotion; HA restarts VMs after host failure</td></tr>
+      <tr><td>ESA vs OSA in one line?</td><td>ESA = NVMe-native single-tier (no disk groups); OSA = cache+capacity disk groups</td></tr>
+      <tr><td>FTT=1 RAID-5 overhead in ESA?</td><td>~1.33× (vs 2× RAID-1) with near-RAID-1 performance</td></tr>
+      <tr><td>vSAN utilisation ceiling?</td><td>Under ~70–80%; slack needed for rebuilds/resyncs</td></tr>
+      <tr><td>Stretched vSAN latency rule?</td><td>≤5 ms RTT between data sites + third-site witness</td></tr>
+      <tr><td>Memory tiering does what?</td><td>NVMe as overflow RAM — working sets larger than DRAM</td></tr>
+      <tr><td>NSX Manager cluster quorum?</td><td>3 nodes; 2-of-3 majority; one failure tolerated</td></tr>
+      <tr><td>Managers down — traffic stops?</td><td>No — data plane forwards on last-known state; you lose changes only</td></tr>
+      <tr><td>Overlay MTU rule?</td><td>≥1600 required, 9000 recommended, end-to-end on TEP paths</td></tr>
+      <tr><td>The route-advertisement pair?</td><td>T1 advertises connected segments → T0 redistributes into BGP</td></tr>
+      <tr><td>DFW enforcement point?</td><td>Every VM's vNIC in the hypervisor — that's micro-segmentation</td></tr>
+      <tr><td>NSX VPC?</td><td>Self-service, AWS-style tenant networking consumed from vCenter</td></tr>
+      <tr><td>VKS Supervisor?</td><td>Control layer turning a vSphere cluster into a Kubernetes platform</td></tr>
+      <tr><td>VKS scale headline (9.1)?</td><td>Up to 500 clusters/instance; ~75% faster provisioning (verify per release)</td></tr>
+      <tr><td>PVC on VKS maps to…?</td><td>A vSAN object protected by the StorageClass's storage policy (via CNS)</td></tr>
+      <tr><td>Who drives upgrades?</td><td>VCF Operations lifecycle, whole stack, against the validated BOM</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <p>☁️ <b>VCF 9.1.1 Platform Playbook</b> — built for deployment engineers & PSO consultants</p>
+  <p style="margin-top:.4rem;font-size:.75rem">Covers VCF 9.1.x (ESX 9 · vSAN ESA · NSX 4.2 · VKS · VCF Operations). Always verify component versions against the official BOM & release notes for your target build.</p>
+</footer>
+
+<button class="btt" id="btt" aria-label="Back to top">↑</button>
+
+<script>
+/* ---------- ROBUST NAVIGATION ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const burger=$('#burger'), mmenu=$('#mmenu');
+
+// mobile menu toggle
+burger.addEventListener('click',()=>{
+  const open=mmenu.classList.toggle('open');
+  burger.classList.toggle('x',open);
+  document.body.style.overflow=open?'hidden':'';
+});
+function closeMenu(){mmenu.classList.remove('open');burger.classList.remove('x');document.body.style.overflow='';}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+
+// smooth scroll with offset (works for nav pills, mobile menu, dot rail, CTAs)
+function goTo(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.scrollIntoView({behavior:'smooth',block:'start'});   // respects scroll-margin-top
+  history.replaceState(null,'', '#'+id);
+}
+$$('a[href^="#"], .dots button').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    const id=a.dataset ? a.dataset.t : null;
+    const hash=a.getAttribute('href');
+    goTo(id || (hash && hash.slice(1)));
+    closeMenu();
+  });
+});
+
+// scroll-spy: pills + dot rail
+const ids=['home','overview','new','arch','components','planning','install','domains','nsx','vsan','vks','lifecycle','ops','trouble','best','quick'];
+const secs=ids.map(i=>document.getElementById(i)).filter(Boolean);
+function spy(){
+  let cur='home';
+  const y=scrollY+innerHeight*0.32;
+  secs.forEach(s=>{if(s.offsetTop<=y)cur=s.id;});
+  $$('#pills a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));
+  $$('#dots button').forEach(b=>b.classList.toggle('on',b.dataset.t===cur));
+}
+
+// progress + back-to-top
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  $('#prog').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+  $('#btt').classList.toggle('on',scrollY>600);
+  spy();
+},{passive:true});
+$('#btt').addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
+
+/* ---------- tabs ---------- */
+$$('#instTabs .tab').forEach(t=>t.addEventListener('click',()=>{
+  $$('#instTabs .tab').forEach(x=>x.classList.remove('on'));
+  $$('.pane').forEach(p=>p.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById(t.dataset.p).classList.add('on');
+}));
+
+/* ---------- accordions ---------- */
+$$('.acc-h').forEach(h=>h.addEventListener('click',()=>h.parentElement.classList.toggle('open')));
+
+/* ---------- reveal ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.1});
+$$('.rv').forEach(el=>io.observe(el));
+
+/* ---------- ticker duplicate for seamless loop ---------- */
+const tick=$('#tick'); tick.innerHTML+=tick.innerHTML;
+
+/* ---------- copy ---------- */
+function cp(btn){
+  const pre=btn.closest('.code').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(()=>{btn.textContent='copied ✓';setTimeout(()=>btn.textContent='copy',1500);});
+}
+
+// initial state
+spy();
+</script>
+</body>
+</html>
