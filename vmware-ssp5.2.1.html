@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VCF 5.2.1 Deployment Workbench — Architecture, Bring-up &amp; Day-2 Reference</title>
+<meta name="description" content="Interactive deployment workbench and complete reference for VMware Cloud Foundation 5.2.1: architecture explorer, network planner, DNS generator, pre-flight validation, bring-up runbook, sizing, lifecycle and troubleshooting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23071A2B'/%3E%3Cpath d='M6 9l5 14 5-14M18 9h8M18 16h6M18 23h8' stroke='%2300C2D1' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   VCF DEPLOYMENT WORKBENCH · "BLUEPRINT CONSOLE"
+   navy fields · phosphor cyan · amber warnings · lime pass
+   ============================================================ */
+:root{
+  --navy:#071A2B; --navy2:#0C2A44; --navy3:#123A5C; --navy4:#1B4E77;
+  --cyan:#00C2D1; --cyan-d:#009AA8; --cyan-l:#5FE3EE;
+  --blue:#2E7BFF; --lime:#12B76A; --amber:#F79009; --red:#F04438; --magenta:#DD2590; --violet:#7A5AF8;
+  --paper:#FFFFFF; --paper2:#F6F9FC; --paper3:#EDF3F8; --paper4:#DFE9F2;
+  --line:#DCE6EF; --line2:#C3D4E2; --line3:#9FB6C9;
+  --ink:#0A1620; --ink2:#26404F; --mute:#5B7186; --warm:#FFF4E8;
+  --ok:var(--lime); --warn:var(--amber); --danger:var(--red); --info:var(--blue);
+  --accent:var(--cyan);
+  --nav:66px;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  --disp:'Bricolage Grotesque','Archivo','Segoe UI',system-ui,sans-serif;
+  --e:cubic-bezier(.22,.85,.3,1);
+  --s1:0 1px 2px rgba(7,26,43,.06),0 8px 22px -14px rgba(7,26,43,.30);
+  --s2:0 2px 6px rgba(7,26,43,.07),0 30px 70px -34px rgba(7,26,43,.45);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+h1,h2,h3,h4,h5{font-family:var(--disp);font-weight:800;line-height:1.04;letter-spacing:-.032em;margin:0}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px;border-radius:4px}
+::selection{background:var(--cyan);color:#04222A}
+svg{display:block}
+
+/* scrollbars in the artifact's own language */
+*{scrollbar-width:thin;scrollbar-color:var(--cyan) var(--paper3)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--paper3);border-left:1px solid var(--line)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--cyan-l),var(--cyan-d));border:3px solid var(--paper3);border-radius:20px}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--cyan),var(--navy3))}
+::-webkit-scrollbar-corner{background:var(--paper3)}
+.dark-scroll{scrollbar-color:var(--cyan-d) var(--navy2)}
+.dark-scroll::-webkit-scrollbar-track{background:var(--navy2);border-left:1px solid var(--navy3)}
+.dark-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--cyan),var(--cyan-d));border:3px solid var(--navy2)}
+
+/* ambient */
+.mesh{position:fixed;inset:-14%;z-index:0;pointer-events:none;opacity:.9;filter:blur(72px);
+  background:
+   radial-gradient(34% 36% at 6% 3%,rgba(0,194,209,.20),transparent 64%),
+   radial-gradient(30% 32% at 94% 8%,rgba(46,123,255,.16),transparent 66%),
+   radial-gradient(38% 40% at 80% 76%,rgba(122,90,248,.11),transparent 68%),
+   radial-gradient(28% 30% at 12% 90%,rgba(247,144,9,.10),transparent 68%);
+  animation:mesh 42s var(--e) infinite alternate}
+@keyframes mesh{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(2%,-1.5%,0) scale(1.06)}100%{transform:translate3d(-1.5%,2%,0) scale(1.02)}}
+.gridbg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(7,26,43,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(7,26,43,.05) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:radial-gradient(130% 80% at 50% 0%,#000 18%,transparent 82%)}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.25;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.15'/%3E%3C/svg%3E")}
+
+.wrap{width:min(1440px,100% - 42px);margin-inline:auto;position:relative;z-index:2}
+main,footer{position:relative;z-index:2}
+section{scroll-margin-top:calc(var(--nav) + 16px);position:relative}
+[data-a="cyan"]{--accent:var(--cyan-d)}
+[data-a="blue"]{--accent:var(--blue)}
+[data-a="lime"]{--accent:var(--lime)}
+[data-a="amber"]{--accent:var(--amber)}
+[data-a="magenta"]{--accent:var(--magenta)}
+[data-a="violet"]{--accent:var(--violet)}
+[data-a="red"]{--accent:var(--red)}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;height:var(--nav);z-index:60;display:flex;align-items:center;background:rgba(7,26,43,.94);backdrop-filter:blur(16px) saturate(150%);border-bottom:1px solid transparent;transition:.3s}
+.nav.stuck{border-bottom-color:var(--navy3);box-shadow:0 10px 30px -20px #000}
+.nav .wrap{display:flex;align-items:center;gap:18px;width:min(1440px,100% - 28px)}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0;color:#fff}
+.mark{width:33px;height:33px;border-radius:9px;background:linear-gradient(140deg,var(--cyan),var(--cyan-d));display:grid;place-items:center;box-shadow:0 6px 18px -8px rgba(0,194,209,.9);flex-shrink:0}
+.mark svg{width:19px;height:19px}
+.brand b{font-family:var(--disp);font-size:18px;letter-spacing:-.04em;display:block;line-height:1.06}
+.brand i{font-family:var(--mono);font-style:normal;font-size:8.5px;letter-spacing:.2em;color:var(--cyan-l);display:block}
+.nlinks{display:flex;gap:1px;margin-left:4px}
+.nlinks a{font-size:12.5px;font-weight:500;color:#A9C2D4;padding:8px 10px;border-radius:7px;position:relative;transition:.18s;white-space:nowrap}
+.nlinks a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nlinks a.on{color:#fff}
+.nlinks a.on::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:2.5px;border-radius:3px;background:var(--cyan)}
+.nright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--navy4);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--navy2);color:var(--cyan-l)}
+.ibtn{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--navy4);border-radius:8px;background:var(--navy2);color:#A9C2D4;transition:.18s}
+.ibtn:hover{border-color:var(--cyan);color:#fff}
+.ibtn.on{color:var(--cyan);border-color:var(--cyan-d);background:rgba(0,194,209,.14)}
+.nbtn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--navy4);background:var(--navy2);color:#fff;transition:.18s;white-space:nowrap}
+.nbtn:hover{border-color:var(--cyan);background:var(--navy3)}
+.nbtn.pri{background:linear-gradient(135deg,var(--cyan),var(--cyan-d));color:#04222A;border-color:transparent;box-shadow:0 8px 20px -10px rgba(0,194,209,.9)}
+.prog{position:absolute;left:0;bottom:-1px;height:2.5px;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue),var(--magenta))}
+.burger{display:none}
+.mnav{position:fixed;top:var(--nav);left:0;right:0;z-index:59;background:var(--navy);border-bottom:1px solid var(--navy3);display:none;padding:8px 18px 16px;box-shadow:var(--s2)}
+.mnav.show{display:block}
+.mnav a{display:block;padding:11px 4px;border-bottom:1px solid var(--navy2);font-size:14px;color:#C6DAE8}
+.mnav a.on{color:var(--cyan)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:600;border:1px solid var(--line2);background:var(--paper);color:var(--ink);transition:transform .16s var(--e),box-shadow .2s,background .2s,border-color .2s;position:relative;overflow:hidden;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);border-color:var(--line3);background:var(--paper2);box-shadow:var(--s1)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.pri{background:linear-gradient(135deg,var(--cyan),var(--cyan-d));color:#04222A;border-color:transparent;box-shadow:0 10px 24px -12px rgba(0,194,209,.95)}
+.btn.navy{background:var(--navy);color:#fff;border-color:transparent}
+.btn.navy:hover{background:var(--navy2)}
+.btn.sm{padding:8px 13px;font-size:12px;border-radius:8px}
+.btn.xs{padding:5px 10px;font-size:11px;border-radius:7px}
+.btn.dgr{color:var(--red);border-color:#FBD3CE}
+.btn.dgr:hover{background:#FEF3F2;border-color:var(--red)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn .sh{position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.45),transparent 68%);transform:translateX(-120%)}
+.btn:hover .sh{transform:translateX(120%);transition:transform .75s var(--e)}
+
+/* atoms */
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);display:inline-flex;align-items:center;gap:9px;font-weight:600}
+.eyebrow::before{content:"";width:24px;height:2px;background:currentColor}
+.led{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(18,183,106,.18);flex-shrink:0}
+.led.w{background:var(--amber);box-shadow:0 0 0 3px rgba(247,144,9,.18)}
+.led.e{background:var(--red);box-shadow:0 0 0 3px rgba(240,68,56,.18)}
+.led.o{background:var(--line3);box-shadow:none}
+.led.i{background:var(--blue);box-shadow:0 0 0 3px rgba(46,123,255,.18)}
+.led.p{animation:blink 1.7s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;padding:4px 9px;border-radius:100px;border:1px solid var(--line2);color:var(--mute);background:var(--paper2);font-weight:500}
+.chip.ok{color:#087443;border-color:#A9E5C6;background:#EFFBF4}
+.chip.wa{color:#93590A;border-color:#FBDCA6;background:#FFFAF0}
+.chip.er{color:#B42318;border-color:#FBD3CE;background:#FEF3F2}
+.chip.in{color:#175CD3;border-color:#C2D6FD;background:#F2F7FF}
+.chip.cy{color:var(--cyan-d);border-color:#A9E9EF;background:#EFFCFD}
+.chip.mg{color:#A81E68;border-color:#F7C3DE;background:#FDF2F8}
+.rule{height:2px;background:linear-gradient(90deg,var(--accent),var(--line) 30%,transparent)}
+.rv{opacity:1}
+.rv.anim{animation:rise .72s var(--e) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+
+.shead{display:flex;align-items:flex-end;gap:24px;padding:76px 0 20px;flex-wrap:wrap}
+.shead .n{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.2em;padding-bottom:9px;font-weight:600}
+.shead h2{font-size:clamp(29px,4.3vw,52px)}
+.shead .sub{color:var(--mute);font-size:14px;max-width:50ch;margin-left:auto;padding-bottom:6px}
+
+/* hero */
+.hero{padding-top:calc(var(--nav) + 42px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:42px;align-items:center}
+.hero h1{font-size:clamp(40px,6.6vw,92px);letter-spacing:-.05em;margin:16px 0 0}
+.hero h1 .hl{background:var(--navy);color:var(--cyan-l);padding:0 .14em;display:inline-block;transform:rotate(-1deg);box-shadow:0 14px 34px -18px rgba(7,26,43,.9)}
+.hero h1 .thin{font-weight:400;color:var(--mute)}
+.lede{color:var(--ink2);font-size:16.5px;max-width:54ch;margin-top:20px}
+.lede b{font-weight:600;color:var(--ink);box-shadow:inset 0 -.5em 0 #D9F4F7}
+.hcta{display:flex;gap:11px;margin-top:24px;flex-wrap:wrap}
+.specs{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:32px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.specs>div{background:var(--paper);padding:13px}
+.specs .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
+.specs .v{font-family:var(--disp);font-size:24px;font-weight:800;letter-spacing:-.035em;margin-top:2px}
+.specs .v small{font-size:11.5px;color:var(--mute);font-weight:400;font-family:var(--sans)}
+
+/* console panel */
+.console{border:1px solid var(--navy3);border-radius:16px;background:var(--navy);box-shadow:var(--s2);overflow:hidden;color:#DCEAF3}
+.chead{display:flex;align-items:center;gap:9px;padding:11px 14px;background:linear-gradient(100deg,var(--navy2),var(--navy));border-bottom:1px solid var(--navy3)}
+.chead .t{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan-l)}
+.chead .r{margin-left:auto;font-family:var(--mono);font-size:10px;color:#8FB0C6}
+.dots{display:flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.log{height:196px;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:11.2px;line-height:1.72;background:#050F19}
+.log div{white-space:pre-wrap;word-break:break-word}
+.log .ts{color:#5C7F97}
+.log .ok{color:#5FE3A0}.log .wa{color:#FFC861}.log .er{color:#FF8A80}.log .in{color:#7FB2FF}.log .cy{color:var(--cyan-l)}
+.phases{display:flex;gap:3px;padding:10px 14px;background:var(--navy2);border-top:1px solid var(--navy3)}
+.phases i{flex:1;height:6px;border-radius:4px;background:var(--navy3);position:relative;overflow:hidden}
+.phases i.done{background:linear-gradient(90deg,var(--cyan),var(--cyan-d))}
+.phases i.act::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:sweep 1.2s linear infinite}
+@keyframes sweep{to{transform:translateX(100%)}}
+.cfoot{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--navy3)}
+.cfoot>div{padding:10px 13px;border-right:1px solid var(--navy3)}
+.cfoot>div:last-child{border-right:0}
+.cfoot .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:#7FA0B7;text-transform:uppercase}
+.cfoot .v{font-family:var(--disp);font-weight:800;font-size:18px;letter-spacing:-.03em;color:#fff}
+.cfoot .v small{font-size:10.5px;color:#8FB0C6;font-weight:400;font-family:var(--sans)}
+
+.ticker{margin-top:44px;background:var(--navy);color:#CFE4F0;overflow:hidden;position:relative;border-block:1px solid var(--navy3)}
+.tk{display:flex;width:max-content;animation:tk 46s linear infinite}
+.ticker:hover .tk{animation-play-state:paused}
+@keyframes tk{to{transform:translateX(-50%)}}
+.tki{display:flex;align-items:center;gap:9px;padding:11px 26px;font-family:var(--mono);font-size:11px;white-space:nowrap;border-right:1px solid var(--navy3)}
+.tki b{color:var(--cyan-l);font-weight:600}
+.tki s{width:4px;height:4px;border-radius:50%;background:var(--cyan);display:block}
+
+/* scope notice */
+.scope{margin-top:26px;border:1px solid #FBDCA6;background:linear-gradient(120deg,var(--warm),var(--paper));border-radius:14px;padding:18px 20px;box-shadow:var(--s1)}
+.scope h4{font-size:15px;display:flex;align-items:center;gap:9px}
+.scope p{font-size:13px;color:var(--ink2);margin-top:8px}
+.scope ul{margin:10px 0 0;padding-left:18px;font-size:12.8px;color:var(--ink2)}
+.scope li{margin:3px 0}
+.scope code{font-family:var(--mono);font-size:12px;background:var(--paper3);padding:1px 5px;border-radius:4px}
+
+/* generic cards / tables */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--s1)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+table.t{width:100%;border-collapse:collapse;font-size:12.8px}
+table.t th{background:var(--navy);color:#fff;text-align:left;padding:10px 13px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;white-space:nowrap;position:sticky;top:0;z-index:2}
+table.t td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tbody tr:nth-child(even){background:var(--paper2)}
+table.t tbody tr:hover{background:#EFFCFD}
+table.t td:first-child{font-weight:600;color:var(--navy)}
+table.t code{font-family:var(--mono);font-size:11.6px;background:var(--paper3);padding:1px 5px;border-radius:4px}
+
+/* component cards */
+.comp{padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--paper);position:relative;overflow:hidden;transition:.28s var(--e);box-shadow:var(--s1);cursor:pointer;text-align:left;width:100%}
+.comp::after{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--cc,var(--cyan));transform:scaleX(0);transform-origin:left;transition:transform .35s var(--e)}
+.comp:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:var(--s2)}
+.comp:hover::after{transform:scaleX(1)}
+.comp .ci{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--line2);color:var(--cc,var(--cyan-d));background:var(--paper2);margin-bottom:11px}
+.comp .ci svg{width:17px;height:17px}
+.comp h4{font-size:15.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.comp p{font-size:12.5px;color:var(--mute);margin-top:6px}
+.comp .sp{font-family:var(--mono);font-size:10px;color:var(--cc,var(--cyan-d));margin-top:10px;padding-top:9px;border-top:1px dashed var(--line2)}
+
+/* topology */
+.topo{display:grid;grid-template-columns:minmax(0,1fr) 268px;border:1px solid var(--navy3);border-radius:16px;overflow:hidden;background:var(--navy);box-shadow:var(--s2)}
+.chold{position:relative;min-height:520px;background:radial-gradient(80% 70% at 50% 42%,#0C2A44,#050F19)}
+#topoCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#topoCv.grab{cursor:grabbing}
+.hud{position:absolute;left:13px;top:12px;display:flex;gap:7px;flex-wrap:wrap;pointer-events:none}
+.hud span{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#BBD6E6;background:rgba(5,15,25,.8);border:1px solid var(--navy3);padding:4px 9px;border-radius:100px}
+.hud b{color:var(--cyan-l)}
+.tip{position:absolute;pointer-events:none;background:#04101A;border:1px solid var(--cyan-d);color:#E6F4FA;border-radius:9px;padding:8px 11px;font-family:var(--mono);font-size:11px;opacity:0;transition:opacity .15s;z-index:5;max-width:250px;box-shadow:var(--s2)}
+.tip.on{opacity:1}
+.tip .s{color:var(--cyan-l);font-size:10px;margin-top:2px}
+.legend{position:absolute;left:13px;bottom:12px;display:flex;gap:9px;flex-wrap:wrap;pointer-events:none}
+.legend span{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;color:#BBD6E6;background:rgba(5,15,25,.78);padding:3px 8px;border-radius:100px;border:1px solid var(--navy3)}
+.legend i{width:9px;height:9px;border-radius:3px;display:block}
+.rail{border-left:1px solid var(--navy3);background:linear-gradient(180deg,var(--navy2),var(--navy));padding:14px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:660px;color:#CFE4F0}
+.rail h4{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan-l);font-weight:600}
+.rail .field{gap:5px}
+.rail .fl,.rail label{color:#8FB0C6}
+.rail .fl b{color:var(--cyan-l)}
+.rail .inp{background:#050F19;border-color:var(--navy4);color:#DCEAF3}
+.rail .sw{background:#050F19;border-color:var(--navy4)}
+.rail .sw span.lbl{color:#8FB0C6}
+.rail .sw[aria-checked=true]{border-color:var(--cyan-d);background:rgba(0,194,209,.12)}
+.rail .sw[aria-checked=true] span.lbl{color:#fff}
+.rail .sw .tr{background:var(--navy3)}
+.rail .btn{background:var(--navy2);border-color:var(--navy4);color:#fff}
+.rail .btn:hover{background:var(--navy3);border-color:var(--cyan-d)}
+.rail .btn.pri{background:linear-gradient(135deg,var(--cyan),var(--cyan-d));color:#04222A;border-color:transparent}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto;padding-top:10px;border-top:1px solid var(--navy3)}
+.rbtns .btn{width:100%}
+
+/* form */
+.field{display:grid;gap:6px}
+.field>label,.fl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between;align-items:center;font-weight:500;gap:8px}
+.fl b{color:var(--cyan-d);font-weight:600;font-size:11.5px;letter-spacing:0}
+.inp{width:100%;padding:9px 11px;background:var(--paper);border:1px solid var(--line2);border-radius:8px;font-size:13px;font-family:var(--mono);transition:.18s}
+.inp:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,194,209,.16)}
+select.inp{appearance:none;cursor:pointer;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235B7186' stroke-width='1.7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.r3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--cyan) var(--p,50%),var(--paper4) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--cyan);margin-top:-5.5px;box-shadow:0 2px 8px rgba(0,194,209,.5);transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.16)}
+input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:var(--paper4)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:4px;background:var(--cyan)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid var(--cyan)}
+.rail input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--cyan) var(--p,50%),var(--navy3) var(--p,50%))}
+.step{display:flex;align-items:center;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--paper)}
+.step button{width:34px;height:36px;color:var(--mute);font-size:17px;transition:.15s;flex-shrink:0}
+.step button:hover{background:var(--paper3);color:var(--cyan-d)}
+.step input{flex:1;min-width:0;text-align:center;border:0;background:transparent;font-family:var(--mono);font-size:13px;-moz-appearance:textfield}
+.step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sws{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--paper);transition:.18s;text-align:left}
+.sw:hover{border-color:var(--line3)}
+.sw .tr{width:28px;height:16px;border-radius:20px;background:var(--paper4);position:relative;flex-shrink:0;transition:.25s var(--e)}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.25s var(--e)}
+.sw[aria-checked=true]{border-color:var(--cyan);background:#EFFCFD}
+.sw[aria-checked=true] .tr{background:var(--cyan)}
+.sw[aria-checked=true] .tr::after{left:14px}
+.sw span.lbl{font-size:11.5px;color:var(--mute);line-height:1.25}
+.sw[aria-checked=true] span.lbl{color:var(--ink);font-weight:500}
+
+/* workbench */
+.bench{border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--s2)}
+.btop{display:flex;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid var(--line);background:linear-gradient(95deg,#EFFCFD,var(--paper) 60%);flex-wrap:wrap}
+.btop .ti{font-family:var(--disp);font-weight:800;font-size:16px;letter-spacing:-.025em}
+.btop .pa{font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--paper2);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:11px 15px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);border-bottom:3px solid transparent;transition:.18s;white-space:nowrap;font-weight:500;display:flex;align-items:center;gap:7px}
+.tab svg{width:15px;height:15px}
+.tab:hover{color:var(--ink);background:var(--paper3)}
+.tab.on{color:var(--cyan-d);border-bottom-color:var(--cyan);background:var(--paper)}
+.pane{padding:18px;display:none}
+.pane.on{display:block}
+.bgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--paper2);padding:15px;display:grid;gap:13px}
+.panel h4{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan-d);font-weight:600}
+.out{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.ohead{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line);background:var(--paper2);flex-wrap:wrap}
+.ohead .ot{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.ohead .btn{margin-left:auto}
+pre.code{margin:0;padding:14px;background:#050F19;color:#DCEAF3;font-family:var(--mono);font-size:11.6px;line-height:1.72;overflow:auto;max-height:340px}
+pre.code .c{color:#5C7F97;font-style:italic}
+pre.code .k{color:var(--cyan-l)}
+pre.code .s{color:#5FE3A0}
+pre.code .n{color:#FFC861}
+pre.code .f{color:#7FB2FF}
+pre.code .m{color:#FF9ED2}
+
+/* validation */
+.vlist{display:grid;gap:8px}
+.vrow{display:grid;grid-template-columns:26px 1fr auto;gap:11px;align-items:start;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.vrow.pass{border-color:#A9E5C6;background:#F6FDF9}
+.vrow.warn{border-color:#FBDCA6;background:#FFFCF5}
+.vrow.fail{border-color:#FBD3CE;background:#FEF7F6}
+.vico{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.vrow.pass .vico{background:var(--lime)}.vrow.warn .vico{background:var(--amber)}.vrow.fail .vico{background:var(--red)}
+.vrow .vt{font-size:13px;font-weight:600}
+.vrow .vd{font-size:11.8px;color:var(--mute);font-family:var(--mono);margin-top:2px;word-break:break-word}
+
+/* inventory */
+.itools{display:flex;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap;background:var(--paper)}
+.search{position:relative;flex:1;min-width:170px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--mute)}
+.search input{width:100%;padding:8px 10px 8px 31px;background:var(--paper2);border:1px solid var(--line2);border-radius:8px;font-size:12.5px;font-family:var(--mono)}
+.search input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,194,209,.14);background:var(--paper)}
+.views{display:flex;gap:6px;padding:9px 14px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;align-items:center;background:var(--paper2)}
+.views::-webkit-scrollbar{display:none}
+.view{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:100px;border:1px solid var(--line2);background:var(--paper);font-size:11.5px;color:var(--mute);white-space:nowrap;transition:.18s}
+.view:hover{border-color:var(--line3);color:var(--ink)}
+.view.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.view .x{opacity:.7;font-size:13px;line-height:1}
+.bulk{display:none;align-items:center;gap:9px;padding:9px 14px;background:#F2F7FF;border-bottom:1px solid #C2D6FD;font-size:12px}
+.bulk.on{display:flex;flex-wrap:wrap}
+table.iv{width:100%;border-collapse:collapse;font-size:12.5px}
+table.iv thead th{position:sticky;top:0;z-index:3;background:var(--navy);color:#fff;text-align:left;padding:9px 12px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;font-weight:600}
+table.iv tbody tr{border-bottom:1px solid var(--line);transition:background .15s;cursor:pointer}
+table.iv tbody tr:hover{background:#EFFCFD}
+table.iv tbody tr.sel{background:#F2F7FF}
+table.iv tbody tr.dg{opacity:.4}
+table.iv tbody tr.dt{box-shadow:inset 0 3px 0 var(--cyan)}
+table.iv td{padding:10px 12px;vertical-align:middle}
+.rn{display:flex;align-items:center;gap:9px;min-width:0}
+.grip{color:var(--line3);cursor:grab;font-size:13px;line-height:1;letter-spacing:-1px;flex-shrink:0;padding:2px}
+.ti2{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex-shrink:0;border:1px solid}
+.ti2 svg{width:13px;height:13px}
+.k-appliance{color:var(--cyan-d);background:#EFFCFD;border-color:#A9E9EF}
+.k-host{color:#175CD3;background:#F2F7FF;border-color:#C2D6FD}
+.k-network{color:#A81E68;background:#FDF2F8;border-color:#F7C3DE}
+.k-storage{color:#93590A;background:#FFFAF0;border-color:#FBDCA6}
+.rn .nm{font-family:var(--mono);font-size:12px;color:var(--ink);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.rn .mt{font-size:10.5px;color:var(--mute);display:block}
+.cbx{width:16px;height:16px;border:1.5px solid var(--line2);border-radius:4px;display:grid;place-items:center;background:var(--paper);transition:.15s;flex-shrink:0}
+.cbx:hover{border-color:var(--cyan)}
+.cbx.on{background:var(--cyan);border-color:var(--cyan)}
+.cbx svg{width:10px;height:10px;color:#04222A;opacity:0}
+.cbx.on svg{opacity:1}
+.st{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--ink2)}
+.ifoot{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);background:var(--paper2);font-family:var(--mono);font-size:10.5px;color:var(--mute);flex-wrap:wrap}
+.empty{padding:46px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;font-family:var(--disp);font-size:18px;color:var(--ink2);margin-bottom:6px}
+
+/* runbook */
+.rb{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;align-items:start}
+.rbnav{position:sticky;top:calc(var(--nav) + 22px);display:grid;gap:3px}
+.pbtn{display:grid;grid-template-columns:28px 1fr;gap:11px;padding:12px;border-left:3px solid var(--line);text-align:left;transition:.2s;color:var(--mute);width:100%}
+.pbtn .pn{font-family:var(--mono);font-size:10px;padding-top:3px}
+.pbtn .pt{font-family:var(--disp);font-weight:600;font-size:14.5px;display:block;letter-spacing:-.02em}
+.pbtn .pd{font-size:11px;display:block;margin-top:2px;opacity:.9}
+.pbtn:hover{background:var(--paper2);color:var(--ink)}
+.pbtn.on{border-left-color:var(--cyan);background:#EFFCFD;color:var(--ink)}
+.pbtn.on .pn{color:var(--cyan-d);font-weight:600}
+.pbar{height:6px;border-radius:4px;background:var(--paper4);overflow:hidden;margin-top:4px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--lime));transition:width .5s var(--e)}
+.phase{border:1px solid var(--line);border-radius:14px;background:var(--paper);margin-bottom:14px;overflow:hidden;box-shadow:var(--s1)}
+.phhead{display:flex;align-items:center;gap:12px;padding:16px 18px;background:linear-gradient(100deg,var(--paper2),var(--paper));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.phhead .pnum{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--pc,var(--cyan-d));font-weight:600}
+.phhead h3{font-size:20px}
+.phhead .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.phbody{padding:16px 18px}
+.step{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step .sc{width:20px;height:20px;border:1.5px solid var(--line2);border-radius:6px;display:grid;place-items:center;background:var(--paper);transition:.15s;margin-top:2px}
+.step .sc:hover{border-color:var(--cyan)}
+.step .sc.on{background:var(--lime);border-color:var(--lime)}
+.step .sc svg{width:11px;height:11px;color:#fff;opacity:0}
+.step .sc.on svg{opacity:1}
+.step .stt{font-size:13.5px;font-weight:600}
+.step.done .stt{text-decoration:line-through;color:var(--mute)}
+.step .sdd{font-size:12.5px;color:var(--mute);margin-top:3px}
+.step .sdd code{font-family:var(--mono);font-size:11.5px;background:var(--paper3);padding:1px 5px;border-radius:4px}
+
+/* charts */
+.chgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.chart{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:16px;box-shadow:var(--s1)}
+.chart h4{font-size:15.5px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.chart canvas{display:block;width:100%;height:210px;margin-top:10px}
+.clg{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.clg span{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--ink2)}
+.clg i{width:10px;height:10px;border-radius:3px;display:block}
+
+/* trouble */
+.tfilter{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tcat{padding:6px 12px;border-radius:100px;border:1px solid var(--line2);background:var(--paper);font-size:12px;color:var(--mute);transition:.18s}
+.tcat:hover{border-color:var(--line3);color:var(--ink)}
+.tcat.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.tcard{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;box-shadow:var(--s1);margin-bottom:10px}
+.tchead{display:flex;align-items:center;gap:11px;padding:13px 15px;cursor:pointer;transition:.15s;flex-wrap:wrap}
+.tchead:hover{background:var(--paper2)}
+.tchead .tt{font-size:13.8px;font-weight:600;flex:1;min-width:180px}
+.tchead .ar{transition:transform .25s var(--e);color:var(--mute)}
+.tcard.open .ar{transform:rotate(90deg)}
+.tcbody{display:none;padding:0 15px 15px;border-top:1px solid var(--line)}
+.tcard.open .tcbody{display:block}
+.tcbody .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan-d);margin:13px 0 6px;font-weight:600}
+.tcbody p{font-size:13px;color:var(--ink2)}
+
+/* ref */
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.refc{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:16px;box-shadow:var(--s1)}
+.refc h4{font-size:14.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.refl{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.refl:last-child{border-bottom:0}
+.refl b{font-family:var(--mono);font-weight:600;color:var(--navy)}
+.refl span{color:var(--mute);text-align:right}
+
+/* cta / footer */
+.cta{margin-top:76px;padding:48px 38px;border-radius:18px;position:relative;overflow:hidden;background:linear-gradient(125deg,var(--navy),var(--navy2) 55%,#062736);color:#fff;box-shadow:0 40px 80px -50px rgba(7,26,43,1)}
+.cta::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(0,194,209,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(0,194,209,.10) 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(80% 100% at 15% 0%,#000,transparent)}
+.cta h2{font-size:clamp(27px,4.2vw,46px);max-width:22ch;position:relative}
+.cta p{margin-top:14px;max-width:56ch;position:relative;color:#C6DAE8}
+.cta .eyebrow{color:var(--cyan-l)}
+footer{margin-top:76px;border-top:1px solid var(--line);background:var(--paper2)}
+.fgrid{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:26px;padding:46px 0 30px}
+.fc h5{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:0 0 12px;font-weight:600}
+.fc a{display:block;font-size:12.5px;color:var(--ink2);padding:4px 0;transition:.18s}
+.fc a:hover{color:var(--cyan-d);transform:translateX(3px)}
+.fb p{font-size:12.5px;color:var(--mute);margin-top:12px;max-width:38ch}
+.fbot{display:flex;align-items:center;gap:15px;padding:15px 0 28px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--mute);flex-wrap:wrap}
+.word{font-family:var(--disp);font-weight:800;font-size:clamp(50px,13.5vw,168px);letter-spacing:-.06em;line-height:.82;color:transparent;-webkit-text-stroke:2px var(--line2);user-select:none;padding-bottom:12px}
+
+/* overlays */
+.scrim{position:fixed;inset:0;background:rgba(7,26,43,.5);backdrop-filter:blur(3px);z-index:70;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);z-index:71;background:var(--paper);border-left:1px solid var(--line2);transform:translateX(102%);transition:transform .4s var(--e);display:flex;flex-direction:column;box-shadow:-40px 0 80px -40px rgba(7,26,43,.5)}
+.drawer.on{transform:none}
+.dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start;background:var(--paper2)}
+.dh .dt{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mute)}
+.dh h3{font-size:18px;margin-top:5px;word-break:break-all}
+.dtabs{display:flex;border-bottom:1px solid var(--line)}
+.dtab{flex:1;padding:10px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);border-bottom:3px solid transparent;transition:.18s}
+.dtab.on{color:var(--cyan-d);border-bottom-color:var(--cyan);background:#EFFCFD}
+.db{flex:1;overflow-y:auto;padding:18px}
+.ds{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ds .c{padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--paper2)}
+.ds .k{font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--mute)}
+.ds .v{font-size:13.5px;margin-top:3px;font-weight:600;word-break:break-word}
+.dsec{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan-d);margin:19px 0 10px;display:flex;align-items:center;gap:9px;font-weight:600}
+.dsec::after{content:"";flex:1;height:1px;background:var(--line)}
+.df{padding:13px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;background:var(--paper2)}
+.cmdk{position:fixed;inset:0;z-index:80;display:none;align-items:flex-start;justify-content:center;padding-top:13vh;background:rgba(7,26,43,.48);backdrop-filter:blur(4px)}
+.cmdk.on{display:flex}
+.cbox{width:min(620px,92vw);background:var(--paper);border:1px solid var(--line2);border-radius:16px;overflow:hidden;box-shadow:var(--s2);animation:pop .22s var(--e)}
+@keyframes pop{from{opacity:0;transform:translateY(-14px) scale(.97)}}
+.cbox input{width:100%;padding:16px 18px;background:transparent;border:0;border-bottom:1px solid var(--line);font-size:15px;font-family:var(--mono)}
+.cbox input:focus{outline:none}
+.clist{max-height:340px;overflow-y:auto;padding:7px}
+.cmd{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;cursor:pointer;transition:.12s}
+.cmd.on,.cmd:hover{background:#EFFCFD}
+.cmd .ck{font-family:var(--mono);font-size:9px;color:var(--mute);border:1px solid var(--line2);padding:2px 6px;border-radius:5px;margin-left:auto}
+.cmd .ct{font-size:13px;font-weight:500}
+.cmd .cs{font-size:11px;color:var(--mute)}
+.cico{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;background:#EFFCFD;border:1px solid #A9E9EF;color:var(--cyan-d);flex-shrink:0}
+.cico svg{width:13px;height:13px}
+.toasts{position:fixed;left:20px;bottom:20px;z-index:90;display:flex;flex-direction:column-reverse;gap:9px;max-width:min(400px,calc(100vw - 40px))}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--paper);box-shadow:var(--s2);animation:tin .32s var(--e);position:relative;overflow:hidden}
+@keyframes tin{from{opacity:0;transform:translateX(-24px)}}
+.toast.out{animation:tout .28s var(--e) forwards}
+@keyframes tout{to{opacity:0;transform:translateX(-24px)}}
+.toast .ti3{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.toast.ok .ti3{background:#EFFBF4;color:#087443}
+.toast.err .ti3{background:#FEF3F2;color:#B42318}
+.toast.info .ti3{background:#F2F7FF;color:#175CD3}
+.toast .tm{font-size:12.5px;flex:1;min-width:0}
+.toast .tm small{display:block;color:var(--mute);font-family:var(--mono);font-size:10px}
+.toast .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--cyan);animation:tbar 6s linear forwards}
+@keyframes tbar{from{width:100%}to{width:0}}
+
+@media(max-width:1240px){
+  .nlinks a{padding:8px 7px;font-size:12px}
+  .bgrid{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+  .fgrid{grid-template-columns:1.4fr repeat(3,1fr)}
+}
+@media(max-width:1080px){
+  .hgrid{grid-template-columns:1fr;gap:30px}
+  .topo{grid-template-columns:1fr}
+  .rail{border-left:0;border-top:1px solid var(--navy3);max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start}
+  .rail h4,.rbtns{grid-column:1/-1}
+  .rbtns{grid-template-columns:repeat(4,1fr)}
+  .bgrid,.rb{grid-template-columns:1fr}
+  .rbnav{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:none}
+  .rbnav::-webkit-scrollbar{display:none}
+  .pbtn{border-left:0;border-bottom:3px solid var(--line);min-width:190px}
+  .pbtn.on{border-left:0;border-bottom-color:var(--cyan)}
+  .nlinks{display:none}
+  .burger{display:grid}
+  .fgrid{grid-template-columns:1fr 1fr;gap:22px}
+}
+@media(max-width:720px){
+  .wrap{width:calc(100% - 24px)}
+  .specs,.r3{grid-template-columns:1fr 1fr}
+  .shead{padding:52px 0 16px;gap:13px}
+  .shead .sub{margin-left:0}
+  table.iv .hs,table.t .hs{display:none}
+  .fgrid{grid-template-columns:1fr}
+  .cta{padding:32px 20px}
+  .ds{grid-template-columns:1fr}
+  .rbtns{grid-template-columns:1fr 1fr}
+  .toasts{left:12px;right:12px;bottom:12px;max-width:none}
+  .hero{padding-top:calc(var(--nav) + 22px)}
+  .chold{min-height:400px}
+  .pane{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.05ms!important}
+}
+</style>
+</head>
+<body>
+<div class="mesh" aria-hidden="true"></div>
+<div class="gridbg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a href="#top" class="brand" aria-label="VCF Workbench home">
+      <span class="mark"><svg viewBox="0 0 20 20" fill="none" stroke="#04222A" stroke-width="2.3" stroke-linecap="round"><path d="M3 5l3.5 10L10 5M12 5h5M12 10h4M12 15h5"/></svg></span>
+      <span><b>VCF Workbench</b><i>5.2.1 · DEPLOYMENT REFERENCE</i></span>
+    </a>
+    <nav class="nlinks" id="nlinks" aria-label="Sections">
+      <a href="#overview">Overview</a><a href="#arch">Architecture</a><a href="#plan">Planner</a>
+      <a href="#inventory">Inventory</a><a href="#runbook">Bring-up</a><a href="#sizing">Sizing</a>
+      <a href="#day2">Day-2</a><a href="#trouble">Troubleshoot</a><a href="#ref">Reference</a>
+    </nav>
+    <div class="nright">
+      <button class="ibtn on" id="soundBtn" aria-pressed="true" title="Sound on — click to mute">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v4h3l4 3V5L7 8H4z"/><path class="wv" d="M14 7.6a3.4 3.4 0 010 4.8M16.3 5.6a6.4 6.4 0 010 8.8"/></svg>
+      </button>
+      <button class="nbtn" id="cmdBtn"><span class="kbd">⌘K</span> Search</button>
+      <a href="#plan" class="nbtn pri">Open planner</a>
+      <button class="ibtn burger" id="burger" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      </button>
+    </div>
+    <div class="prog" id="prog"></div>
+  </div>
+</header>
+<div class="mnav" id="mnav">
+  <a href="#overview">Overview &amp; scope</a><a href="#arch">Architecture explorer</a><a href="#plan">Deployment planner</a>
+  <a href="#inventory">Inventory records</a><a href="#runbook">Bring-up runbook</a><a href="#sizing">Sizing &amp; capacity</a>
+  <a href="#day2">Day-2 operations</a><a href="#trouble">Troubleshooting</a><a href="#ref">Ports · CLI · reference</a>
+</div>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero" data-a="cyan">
+  <div class="wrap">
+    <div class="hgrid">
+      <div>
+        <span class="eyebrow rv">VMware Cloud Foundation · 5.2.x branch</span>
+        <h1 class="rv">Plan it.<br><span class="hl">Validate it.</span><br><span class="thin">Then</span> bring it up.</h1>
+        <p class="lede rv">A working deployment workbench for <b>VMware Cloud Foundation 5.2.1</b> — architecture explorer, VLAN/IP planner, DNS zone generator, real pre-flight validation, host &amp; appliance inventory, the full Cloud&nbsp;Builder bring-up runbook, vSAN capacity maths, lifecycle order and a searchable fault matrix.</p>
+        <div class="hcta rv">
+          <a href="#plan" class="btn pri">Open the planner<span class="sh"></span></a>
+          <a href="#runbook" class="btn">Bring-up runbook</a>
+          <button class="btn navy" id="simBtn">▶ Simulate bring-up</button>
+        </div>
+        <div class="specs rv">
+          <div><div class="k">Mgmt domain</div><div class="v">4<small>&nbsp;hosts min (vSAN)</small></div></div>
+          <div><div class="k">Bring-up</div><div class="v">~4–6<small>&nbsp;hrs</small></div></div>
+          <div><div class="k">Pre-checks</div><div class="v">~50</div></div>
+          <div><div class="k">MTU (vSAN/TEP)</div><div class="v">9000</div></div>
+        </div>
+      </div>
+      <div class="console rv" id="heroPanel">
+        <div class="chead">
+          <span class="dots"><i style="background:#F04438"></i><i style="background:#F79009"></i><i style="background:#12B76A"></i></span>
+          <span class="t">cloud-builder · bringup.log</span><span class="r" id="clock">--:--:--</span>
+        </div>
+        <div class="log dark-scroll" id="log"></div>
+        <div class="phases" id="phases"></div>
+        <div class="cfoot">
+          <div><div class="k">Phase</div><div class="v" id="fPhase" style="font-size:14px">Idle</div></div>
+          <div><div class="k">Validations</div><div class="v" id="fVal">0<small>/50</small></div></div>
+          <div><div class="k">Elapsed</div><div class="v" id="fTime">00:00</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scope rv">
+      <h4><span class="led w"></span> Scope &amp; verification — read this first</h4>
+      <p><b>“SSP” is not a standard Broadcom/VMware product acronym.</b> The version you gave (5.2.1) matches the <b>VMware Cloud Foundation 5.2.1</b> release, so this workbench documents VCF 5.2.1 end-to-end. If you meant a different component, the closest candidates are listed below — the planner, DNS generator, validators and runbook structure still apply.</p>
+      <ul>
+        <li><b>VCF 5.2.1</b> — the full stack: SDDC Manager, vCenter 8.0 U3, ESXi 8.0 U3, NSX 4.2.x, vSAN 8.0 U3 (OSA/ESA), Aria Suite. <i>Documented here.</i></li>
+        <li><b>Self-Service Portal</b> — the tenant catalogue in Aria Automation / VCF Automation (8.18.x in the 5.2 BOM), not a 5.2.1 product.</li>
+        <li><b>SDDC Manager 5.2.1</b> — the VCF lifecycle appliance itself; covered in §Architecture, §Bring-up and §Day-2.</li>
+      </ul>
+      <p style="margin-top:10px"><b>Version-specific numbers are marked.</b> Exact component builds, appliance sizes and minimum host counts must be confirmed against the <code>VCF 5.2.1 Release Notes</code> and the <code>5.2.1 BOM</code> on the Broadcom support portal before you order hardware or run bring-up. Everything the planner computes is derived from <i>your</i> inputs, not from assumed defaults.</p>
+    </div>
+  </div>
+  <div class="ticker" aria-hidden="true"><div class="tk" id="tk"></div></div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="overview" data-a="blue">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">01 / OVERVIEW</div><h2>What VCF 5.2.1 actually is.</h2>
+      <p class="sub">One validated stack, one lifecycle owner. Click any component for its role, footprint and hardening notes.</p></div>
+    <div class="rule rv"></div>
+    <div class="grid2 rv" style="margin-top:22px" id="comps"></div>
+
+    <div class="card rv" style="margin-top:16px;padding:20px">
+      <h3 style="font-size:19px">How the pieces fit — the 5.2 operating model</h3>
+      <p style="color:var(--mute);font-size:13.5px;margin-top:9px;max-width:78ch">In the 5.2 branch, <b>Cloud Builder</b> performs the one-time management-domain bring-up from a completed deployment workbook. Once bring-up succeeds, <b>SDDC Manager</b> becomes the permanent lifecycle authority: it owns workload domains, host commissioning, network pools, credential and certificate management, backups and bundle-based patching. This is the key architectural difference from VCF 9, where the Cloud Builder role is replaced by a permanent VCF Installer appliance and fleet management moves into VCF Operations.</p>
+      <div class="tw" style="margin-top:14px">
+        <table class="t">
+          <thead><tr><th>Concern</th><th>VCF 5.2.1</th><th class="hs">VCF 9.x (for contrast)</th></tr></thead>
+          <tbody>
+            <tr><td>Bring-up engine</td><td>Cloud Builder appliance + Excel deployment workbook</td><td class="hs">Permanent VCF Installer appliance, UI wizard / JSON</td></tr>
+            <tr><td>Lifecycle owner</td><td>SDDC Manager (per instance)</td><td class="hs">VCF Operations fleet manager + SDDC Manager</td></tr>
+            <tr><td>Hypervisor</td><td>ESXi 8.0 U3</td><td class="hs">ESX 9 (rebranded, vSphere 9)</td></tr>
+            <tr><td>Monitoring</td><td>Aria Operations / Logs (optional, via Aria Suite Lifecycle)</td><td class="hs">VCF Operations — mandatory</td></tr>
+            <tr><td>Tenant networking</td><td>NSX segments + T1 gateways (VPC model arrives in 9)</td><td class="hs">NSX Virtual Private Cloud, self-service in vCenter</td></tr>
+            <tr><td>Storage</td><td>vSAN OSA / ESA; NFS &amp; vVols principal-storage options in 5.2</td><td class="hs">Adds FC VMFS principal storage; ESA preferred</td></tr>
+            <tr><td>Brownfield</td><td>VCF Import Tool — convert existing vSphere into a VCF domain</td><td class="hs">Converge pathway built into the Installer</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:11.5px;color:var(--mute);margin-top:10px" class="mono">Confirm the exact 5.2.1 component builds in the release notes — the table describes the branch architecture, not a build manifest.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="arch" data-a="cyan">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">02 / ARCHITECTURE</div><h2>The topology, live.</h2>
+      <p class="sub">Drag to pan · scroll to zoom · click a node to inspect it. The control rail reshapes the map instantly.</p></div>
+    <div class="rule rv"></div>
+    <div class="topo rv" style="margin-top:22px">
+      <div class="chold" id="chold">
+        <canvas id="topoCv"></canvas>
+        <div class="hud"><span>NODES <b id="hNodes">0</b></span><span>LINKS <b id="hLinks">0</b></span><span>ZOOM <b id="hZoom">100%</b></span><span>DOMAIN <b>MGMT</b></span></div>
+        <div class="legend" id="legend"></div>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="rail dark-scroll">
+        <h4>Map controls</h4>
+        <div class="field"><label for="cLayout">Layout</label><select class="inp" id="cLayout" data-c="layout"><option value="layered">Layered tiers</option><option value="radial">Radial orbit</option><option value="rack">Rack grid</option></select></div>
+        <div class="field"><div class="fl">Node scale <b id="oScale">1.00×</b></div><input type="range" id="cScale" data-c="scale" min="0.6" max="1.9" step="0.05"></div>
+        <div class="field"><div class="fl">Link density <b id="oDens">70%</b></div><input type="range" id="cDens" data-c="density" min="0.2" max="1" step="0.05"></div>
+        <div class="field"><div class="fl">Flow speed <b id="oSpeed">1.0×</b></div><input type="range" id="cSpeed" data-c="speed" min="0" max="3" step="0.1"></div>
+        <div class="field"><div class="fl">Glow <b id="oGlow">65%</b></div><input type="range" id="cGlow" data-c="glow" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="fl">Zoom <b id="oZoom">100%</b></div><input type="range" id="cZoom" data-c="zoom" min="0.5" max="2.2" step="0.05"></div>
+        <div class="field"><label for="cPal">Palette</label><select class="inp" id="cPal" data-c="palette"><option value="phosphor">Phosphor (multi-hue)</option><option value="cyan">Cyan mono</option><option value="ember">Ember amber</option><option value="ice">Ice blue</option></select></div>
+        <div class="sws" style="grid-template-columns:1fr">
+          <button type="button" class="sw" role="switch" data-c="grid"><span class="tr"></span><span class="lbl">Blueprint grid</span></button>
+          <button type="button" class="sw" role="switch" data-c="labels"><span class="tr"></span><span class="lbl">Node labels</span></button>
+          <button type="button" class="sw" role="switch" data-c="motion"><span class="tr"></span><span class="lbl">Packet animation</span></button>
+        </div>
+        <div class="rbtns">
+          <button class="btn xs" id="cReset">Reset</button>
+          <button class="btn xs" id="cRand">Randomise</button>
+          <button class="btn xs pri" id="cExport" style="grid-column:1/-1">Export PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLANNER -->
+<section id="plan" data-a="lime">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">03 / PLANNER</div><h2>Design it before you deploy it.</h2>
+      <p class="sub">Every value below is computed from your inputs. Export the DNS zones, switch config and deployment JSON straight into your change record.</p></div>
+    <div class="rule rv"></div>
+    <div class="bench rv" style="margin-top:22px">
+      <div class="btop">
+        <span class="led p"></span>
+        <div><div class="ti">Deployment Planner</div><div class="pa">vcf 5.2.1 / management-domain / greenfield</div></div>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="planReset">Reset defaults</button>
+          <button class="btn sm pri" id="planExport">Export JSON<span class="sh"></span></button>
+        </div>
+      </div>
+      <div class="tabs" id="planTabs">
+        <button class="tab on" data-p="net"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="4" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="16" cy="15" r="2"/><path d="M10 6v4M10 10L4.8 13.4M10 10l5.2 3.4"/></svg>Network</button>
+        <button class="tab" data-p="hosts"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="5" rx="1"/><rect x="3" y="11" width="14" height="5" rx="1"/><path d="M6 6.5h.01M6 13.5h.01"/></svg>Hosts &amp; storage</button>
+        <button class="tab" data-p="dns"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2 2.2 3 4.8 3 7.5s-1 5.3-3 7.5c-2-2.2-3-4.8-3-7.5s1-5.3 3-7.5z"/></svg>DNS &amp; NTP</button>
+        <button class="tab" data-p="valid"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2.5l6 2.4v5c0 4-2.6 6.6-6 7.6-3.4-1-6-3.6-6-7.6v-5z"/><path d="M7.4 10l1.9 1.9 3.5-3.6"/></svg>Pre-flight</button>
+        <button class="tab" data-p="export"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 16h12"/></svg>Artifacts</button>
+      </div>
+
+      <!-- NETWORK -->
+      <div class="pane on" data-pane="net">
+        <div class="bgrid">
+          <div class="panel">
+            <h4>Addressing inputs</h4>
+            <div class="field"><label for="pBase">Base network (CIDR)</label><input class="inp" id="pBase" data-k="base" value="192.168.10.0/24" spellcheck="false"></div>
+            <div class="field"><label for="pDomain">DNS domain</label><input class="inp" id="pDomain" data-k="domain" value="corp.local" spellcheck="false"></div>
+            <div class="r2">
+              <div class="field"><label for="pPrefix">Role subnet prefix</label><input class="inp" id="pPrefix" data-k="prefix" value="192.168" spellcheck="false"></div>
+              <div class="field"><label for="pMask">Role mask bits</label><select class="inp" id="pMask" data-k="mask"><option>24</option><option>25</option><option>26</option><option>23</option></select></div>
+            </div>
+            <h4 style="margin-top:4px">VLAN IDs</h4>
+            <div class="r2">
+              <div class="field"><label for="vMgmt">Management</label><input class="inp" id="vMgmt" data-k="vlanMgmt" value="10"></div>
+              <div class="field"><label for="vVm">vMotion</label><input class="inp" id="vVm" data-k="vlanVmotion" value="20"></div>
+            </div>
+            <div class="r2">
+              <div class="field"><label for="vVs">vSAN</label><input class="inp" id="vVs" data-k="vlanVsan" value="30"></div>
+              <div class="field"><label for="vHt">Host TEP</label><input class="inp" id="vHt" data-k="vlanHostTep" value="40"></div>
+            </div>
+            <div class="r2">
+              <div class="field"><label for="vEt">Edge TEP</label><input class="inp" id="vEt" data-k="vlanEdgeTep" value="50"></div>
+              <div class="field"><label for="vU1">Uplink 1</label><input class="inp" id="vU1" data-k="vlanUp1" value="60"></div>
+            </div>
+            <div class="r2">
+              <div class="field"><label for="vU2">Uplink 2</label><input class="inp" id="vU2" data-k="vlanUp2" value="61"></div>
+              <div class="field"><label for="pNtp">NTP / DNS server</label><input class="inp" id="pNtp" data-k="ntp" value="192.168.10.6"></div>
+            </div>
+            <div class="sws">
+              <button type="button" class="sw" role="switch" data-k="jumbo"><span class="tr"></span><span class="lbl">Jumbo 9000 (vSAN/TEP)</span></button>
+              <button type="button" class="sw" role="switch" data-k="bgpAuth"><span class="tr"></span><span class="lbl">BGP MD5 auth</span></button>
+            </div>
+          </div>
+          <div style="display:grid;gap:14px">
+            <div class="out">
+              <div class="ohead"><span class="ot">Computed network plan</span><button class="btn xs" data-copy="netTable">Copy CSV</button></div>
+              <div class="tw" style="border:0;border-radius:0;max-height:330px"><table class="t" id="netTable"></table></div>
+            </div>
+            <div class="out">
+              <div class="ohead"><span class="ot">ToR switch config (adapt to your NOS)</span><button class="btn xs" data-copy="swCfg">Copy</button></div>
+              <pre class="code dark-scroll" id="swCfg"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOSTS -->
+      <div class="pane" data-pane="hosts">
+        <div class="bgrid">
+          <div class="panel">
+            <h4>Management domain</h4>
+            <div class="field"><label for="pStorage">Principal storage</label><select class="inp" id="pStorage" data-k="storage"><option value="vsan-esa">vSAN ESA (NVMe)</option><option value="vsan-osa">vSAN OSA</option><option value="nfs">NFS v3</option><option value="vvol">vVols</option></select></div>
+            <div class="field"><div class="fl">Host count <b id="oHosts">4</b></div><input type="range" id="pHosts" data-k="hosts" min="2" max="16" step="1" value="4"></div>
+            <div class="r2">
+              <div class="field"><label for="pCpu">Cores / host</label><input class="inp" id="pCpu" data-k="cores" value="32"></div>
+              <div class="field"><label for="pRam">RAM / host (GB)</label><input class="inp" id="pRam" data-k="ram" value="512"></div>
+            </div>
+            <h4 style="margin-top:4px">vSAN layout</h4>
+            <div class="r2">
+              <div class="field"><label for="pDisks">Data disks / host</label><input class="inp" id="pDisks" data-k="disks" value="3"></div>
+              <div class="field"><label for="pDiskSize">Disk size (TB)</label><input class="inp" id="pDiskSize" data-k="diskSize" value="3.84"></div>
+            </div>
+            <div class="r2">
+              <div class="field"><label for="pFtt">Failures to tolerate</label><select class="inp" id="pFtt" data-k="ftt"><option value="1">FTT-1</option><option value="2">FTT-2</option><option value="0">FTT-0 (dev)</option></select></div>
+              <div class="field"><label for="pRaid">Policy</label><select class="inp" id="pRaid" data-k="raid"><option value="r1">RAID-1 mirror</option><option value="r5">RAID-5 erasure</option><option value="r6">RAID-6 erasure</option></select></div>
+            </div>
+            <div class="field"><div class="fl">Slack reserve <b id="oSlack">25%</b></div><input type="range" id="pSlack" data-k="slack" min="10" max="40" step="1" value="25"></div>
+            <div class="sws">
+              <button type="button" class="sw" role="switch" data-k="dedup"><span class="tr"></span><span class="lbl">Dedup / compression</span></button>
+              <button type="button" class="sw" role="switch" data-k="encrypt"><span class="tr"></span><span class="lbl">vSAN encryption</span></button>
+            </div>
+          </div>
+          <div style="display:grid;gap:14px">
+            <div class="out"><div class="ohead"><span class="ot">Capacity &amp; footprint result</span></div><div id="capOut" style="padding:15px;display:grid;gap:11px"></div></div>
+            <div class="out">
+              <div class="ohead"><span class="ot">Management appliance footprint (editable reference)</span><button class="btn xs" data-copy="appTable">Copy CSV</button></div>
+              <div class="tw" style="border:0;border-radius:0;max-height:300px"><table class="t" id="appTable"></table></div>
+            </div>
+            <p class="mono" style="font-size:11px;color:var(--mute)">Appliance sizes are typical VCF 5.x reference values for planning only — reconcile against the 5.2.1 BOM before sizing hardware.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DNS -->
+      <div class="pane" data-pane="dns">
+        <div class="bgrid">
+          <div class="panel">
+            <h4>Record generation</h4>
+            <div class="field"><label for="pSite">Site code</label><input class="inp" id="pSite" data-k="site" value="bom01" spellcheck="false"></div>
+            <div class="field"><label for="pVcName">vCenter hostname</label><input class="inp" id="pVcName" data-k="vcName" value="vc-mgmt-01" spellcheck="false"></div>
+            <div class="field"><label for="pNsxName">NSX VIP hostname</label><input class="inp" id="pNsxName" data-k="nsxName" value="nsx-mgmt-vip" spellcheck="false"></div>
+            <div class="field"><label for="pSddcName">SDDC Manager hostname</label><input class="inp" id="pSddcName" data-k="sddcName" value="sddc-mgmt-01" spellcheck="false"></div>
+            <div class="field"><label for="pCbName">Cloud Builder hostname</label><input class="inp" id="pCbName" data-k="cbName" value="cb-mgmt-01" spellcheck="false"></div>
+            <div class="field"><label for="pOffset">Appliance IP offset</label><input class="inp" id="pOffset" data-k="offset" value="10"></div>
+            <div class="field"><label for="pHostOffset">Host IP offset</label><input class="inp" id="pHostOffset" data-k="hostOffset" value="101"></div>
+            <div class="sws" style="grid-template-columns:1fr">
+              <button type="button" class="sw" role="switch" data-k="ptr"><span class="tr"></span><span class="lbl">Generate reverse (PTR) records</span></button>
+            </div>
+            <button class="btn pri sm" id="dnsSeed">Push records into inventory</button>
+          </div>
+          <div style="display:grid;gap:14px">
+            <div class="out">
+              <div class="ohead"><span class="ot">Forward zone (BIND)</span><button class="btn xs" data-copy="zoneFwd">Copy</button></div>
+              <pre class="code dark-scroll" id="zoneFwd"></pre>
+            </div>
+            <div class="out">
+              <div class="ohead"><span class="ot">Reverse zone (PTR)</span><button class="btn xs" data-copy="zoneRev">Copy</button></div>
+              <pre class="code dark-scroll" id="zoneRev"></pre>
+            </div>
+            <div class="out">
+              <div class="ohead"><span class="ot">Windows DNS PowerShell</span><button class="btn xs" data-copy="zonePs">Copy</button></div>
+              <pre class="code dark-scroll" id="zonePs"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VALIDATION -->
+      <div class="pane" data-pane="valid">
+        <div class="bgrid">
+          <div class="panel">
+            <h4>Pre-flight validator</h4>
+            <p style="font-size:12.5px;color:var(--mute)">These checks mirror the classes of validation Cloud Builder runs before bring-up. Fix every FAIL before you upload the workbook.</p>
+            <div id="vSummary" style="display:grid;gap:8px"></div>
+            <button class="btn pri sm" id="runValid">Re-run validation</button>
+            <button class="btn sm" data-copy="validReport">Copy report</button>
+            <div class="field" style="margin-top:6px"><label for="pExtra">Extra manual checks (one per line)</label><textarea class="inp" id="pExtra" rows="5" spellcheck="false" placeholder="BCG hardware validated&#10;Broadcom download token ready&#10;Licence keys present"></textarea></div>
+          </div>
+          <div class="out"><div class="ohead"><span class="ot">Validation results</span><span class="chip cy" id="vCount">0 checks</span></div>
+            <div style="padding:14px"><div class="vlist" id="vList"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPORT -->
+      <div class="pane" data-pane="export">
+        <div class="bgrid">
+          <div class="panel">
+            <h4>Artifacts</h4>
+            <p style="font-size:12.5px;color:var(--mute)">Everything generated from the current plan. Attach these to your change record.</p>
+            <button class="btn pri sm" id="dlJson">Download deployment JSON</button>
+            <button class="btn sm" id="dlCsv">Download network CSV</button>
+            <button class="btn sm" id="dlDns">Download DNS zones</button>
+            <button class="btn sm" id="dlMd">Download runbook (Markdown)</button>
+            <div class="dsec" style="margin-top:8px">Plan summary</div>
+            <div id="planSummary" style="display:grid;gap:6px;font-size:12.5px"></div>
+          </div>
+          <div class="out"><div class="ohead"><span class="ot">deployment-spec.json</span><button class="btn xs" data-copy="jsonOut">Copy</button></div>
+            <pre class="code dark-scroll" id="jsonOut" style="max-height:520px"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INVENTORY -->
+<section id="inventory" data-a="violet">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">04 / INVENTORY</div><h2>Every record, editable.</h2>
+      <p class="sub">Seeded with a believable management-domain inventory. Create, edit, clone, delete, search, filter, sort, drag to reorder, bulk-act and undo.</p></div>
+    <div class="rule rv"></div>
+    <div class="bench rv" style="margin-top:22px">
+      <div class="btop">
+        <span class="led p"></span>
+        <div><div class="ti">Deployment Inventory</div><div class="pa" id="invPath">management-domain</div></div>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="invAddBtn">+ New record</button>
+          <button class="btn sm pri" id="invExport">Export CSV<span class="sh"></span></button>
+        </div>
+      </div>
+      <div class="itools">
+        <div class="search">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/></svg>
+          <input id="invQ" placeholder="Search name, role, IP, FQDN, notes…" autocomplete="off">
+        </div>
+        <select class="inp" id="invKind" style="width:auto"><option value="all">All kinds</option><option value="appliance">Appliances</option><option value="host">ESXi hosts</option><option value="network">Network</option><option value="storage">Storage</option></select>
+        <select class="inp" id="invStatus" style="width:auto"><option value="all">Any status</option><option value="planned">Planned</option><option value="deployed">Deployed</option><option value="validated">Validated</option><option value="blocked">Blocked</option></select>
+        <select class="inp" id="invSort" style="width:auto"><option value="manual">Custom order</option><option value="name">Name A–Z</option><option value="ip">IP ascending</option><option value="vcpu">vCPU high→low</option><option value="kind">Kind</option></select>
+      </div>
+      <div class="views" id="invViews"></div>
+      <div class="bulk" id="invBulk">
+        <b id="bulkN">0 selected</b>
+        <button class="btn xs" data-bulk="deployed">Mark deployed</button>
+        <button class="btn xs" data-bulk="validated">Mark validated</button>
+        <button class="btn xs" data-bulk="planned">Mark planned</button>
+        <button class="btn xs dgr" data-bulk="delete">Delete</button>
+        <button class="btn xs" data-bulk="clear" style="margin-left:auto">Clear</button>
+      </div>
+      <div class="tw" style="border:0;border-radius:0;max-height:540px">
+        <table class="iv">
+          <thead><tr>
+            <th style="width:34px"><button class="cbx" id="selAll" aria-label="Select all"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 6.2l2.6 2.6L10 3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+            <th>Record</th><th class="hs">FQDN</th><th class="hs">IP</th><th class="hs">Shape</th><th>Status</th>
+          </tr></thead>
+          <tbody id="invRows"></tbody>
+        </table>
+        <div class="empty" id="invEmpty" hidden><b>No records match</b>Adjust the filters, or create a new record.</div>
+      </div>
+      <div class="ifoot"><span id="invCount">0 records</span><span>·</span><span id="invFoot">—</span><span style="margin-left:auto">Drag ⠿ to reorder · click a row for details</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- RUNBOOK -->
+<section id="runbook" data-a="amber">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">05 / BRING-UP</div><h2>The full runbook.</h2>
+      <p class="sub">Nine phases, from bare metal to a green SDDC Manager. Tick steps as you go — progress persists in this browser.</p></div>
+    <div class="rule rv"></div>
+    <div class="card rv" style="margin-top:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div class="mono" style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)">Runbook completion</div>
+        <div class="pbar"><i id="rbBar" style="width:0%"></i></div>
+      </div>
+      <div class="mono" id="rbPct" style="font-size:13px;font-weight:600">0 / 0 steps</div>
+      <button class="btn sm" id="rbReset">Reset progress</button>
+      <button class="btn sm pri" id="rbSim">▶ Simulate bring-up<span class="sh"></span></button>
+    </div>
+    <div class="rb rv" style="margin-top:16px">
+      <div class="rbnav" id="rbNav"></div>
+      <div id="rbBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SIZING -->
+<section id="sizing" data-a="magenta">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">06 / SIZING</div><h2>Capacity, honestly.</h2>
+      <p class="sub">Charts recompute from the planner. Direct labels and distinct hues keep every series readable.</p></div>
+    <div class="rule rv"></div>
+    <div class="chgrid rv" style="margin-top:22px">
+      <div class="chart"><h4><span class="led i"></span>vSAN capacity waterfall</h4><canvas id="capChart"></canvas><div class="clg" id="capLegend"></div></div>
+      <div class="chart"><h4><span class="led"></span>Appliance resource footprint</h4><canvas id="appChart"></canvas><div class="clg" id="appLegend"></div></div>
+      <div class="chart"><h4><span class="led w"></span>Bring-up phase timeline</h4><canvas id="timeChart"></canvas><div class="clg" id="timeLegend"></div></div>
+      <div class="chart"><h4><span class="led e"></span>Host count vs policy floor</h4><canvas id="floorChart"></canvas><div class="clg" id="floorLegend"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DAY 2 -->
+<section id="day2" data-a="blue">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">07 / DAY-2</div><h2>Operate it safely.</h2>
+      <p class="sub">Patch order, credential and certificate lifecycle, backup scope — the things that keep a VCF instance alive.</p></div>
+    <div class="rule rv"></div>
+    <div class="grid2 rv" style="margin-top:22px">
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Lifecycle patch order</h3>
+        <p style="font-size:13px;color:var(--mute);margin-top:8px">SDDC Manager enforces the tested sequence. Never patch out of order — let Lifecycle Management drive it.</p>
+        <div id="patchOrder" style="margin-top:14px;display:grid;gap:7px"></div>
+        <p class="mono" style="font-size:11px;color:var(--mute);margin-top:12px">Path: SDDC Manager → Repository → Bundles → Download → Workload Domain → Precheck → Schedule → Apply.</p>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Backup scope — what is and isn't protected</h3>
+        <div class="tw" style="margin-top:12px">
+          <table class="t"><thead><tr><th>Backup</th><th>Where</th><th class="hs">Covers</th></tr></thead>
+          <tbody>
+            <tr><td>SDDC Manager</td><td>SDDC UI → Administration → Backup</td><td class="hs">SDDC inventory/config DB; triggers NSX backup</td></tr>
+            <tr><td>NSX Manager</td><td>NSX → System → Backup &amp; Restore</td><td class="hs">Network &amp; security configuration</td></tr>
+            <tr><td>vCenter file-based</td><td>VAMI <code>:5480</code> → Backup</td><td class="hs">VCSA DB, inventory, DVS, roles, SSO config</td></tr>
+            <tr><td>VM workloads</td><td>Third-party backup product</td><td class="hs">Guest data — <b>not</b> covered by VCF backups</td></tr>
+          </tbody></table>
+        </div>
+        <p style="font-size:12.5px;color:var(--mute);margin-top:11px">Use a <b>separate SFTP subfolder per component</b>, set a retention count (not “retain all”), vault the encryption passphrase, and <b>test a restore quarterly</b>.</p>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Credentials &amp; certificates</h3>
+        <div id="credList" style="margin-top:12px;display:grid;gap:9px"></div>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Workload domain &amp; host commissioning</h3>
+        <div id="wldList" style="margin-top:12px;display:grid;gap:9px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TROUBLE -->
+<section id="trouble" data-a="red">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">08 / TROUBLESHOOT</div><h2>Fault matrix.</h2>
+      <p class="sub">The failures that actually happen, with the exact command or check that resolves them.</p></div>
+    <div class="rule rv"></div>
+    <div class="rv" style="margin-top:20px">
+      <div class="tfilter">
+        <div class="search" style="max-width:340px">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/></svg>
+          <input id="tQ" placeholder="Search symptoms, commands…" autocomplete="off">
+        </div>
+        <div id="tCats" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+      </div>
+      <div id="tList"></div>
+      <div class="empty" id="tEmpty" hidden><b>Nothing matches</b>Try “DNS”, “MTU”, “BGP” or “certificate”.</div>
+    </div>
+  </div>
+</section>
+
+<!-- REFERENCE -->
+<section id="ref" data-a="cyan">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">09 / REFERENCE</div><h2>Ports, paths, commands.</h2>
+      <p class="sub">The one-page cheat sheet you keep open during a maintenance window.</p></div>
+    <div class="rule rv"></div>
+    <div class="refgrid rv" style="margin-top:22px" id="refGrid"></div>
+    <div class="card rv" style="margin-top:14px;padding:19px">
+      <h3 style="font-size:18px">Authoritative sources — verify before production</h3>
+      <div class="grid3" style="margin-top:12px">
+        <div><div class="mono" style="font-size:10px;letter-spacing:.14em;color:var(--cyan-d);text-transform:uppercase">Release &amp; BOM</div><p style="font-size:12.8px;color:var(--ink2);margin-top:6px">VCF 5.2.1 Release Notes and Bill of Materials on the Broadcom support portal — the only authority for exact component builds and appliance sizes.</p></div>
+        <div><div class="mono" style="font-size:10px;letter-spacing:.14em;color:var(--cyan-d);text-transform:uppercase">Hardware</div><p style="font-size:12.8px;color:var(--ink2);margin-top:6px">Broadcom Compatibility Guide — server, NIC, NVMe and firmware validation. vSAN ESA is stricter than OSA.</p></div>
+        <div><div class="mono" style="font-size:10px;letter-spacing:.14em;color:var(--cyan-d);text-transform:uppercase">Security</div><p style="font-size:12.8px;color:var(--ink2);margin-top:6px">vSphere / NSX Security Hardening Guides, VMware Security Advisories (VMSA), CIS Benchmarks and DISA STIGs.</p></div>
+      </div>
+    </div>
+    <div class="cta rv">
+      <span class="eyebrow">Ready to build</span>
+      <h2 style="margin-top:13px">Take the plan into your change record.</h2>
+      <p>Export the network CSV, DNS zones, deployment JSON and the Markdown runbook — then validate every FAIL item before Cloud Builder ever sees the workbook.</p>
+      <div style="display:flex;gap:11px;margin-top:22px;flex-wrap:wrap;position:relative">
+        <a href="#plan" class="btn pri">Open the planner<span class="sh"></span></a>
+        <button class="btn" id="ctaExport">Download all artifacts</button>
+        <a href="#trouble" class="btn">Fault matrix</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fc fb">
+        <div class="brand" style="gap:11px;color:var(--ink)">
+          <span class="mark" style="width:37px;height:37px"><svg viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="#04222A" stroke-width="2.3" stroke-linecap="round"><path d="M3 5l3.5 10L10 5M12 5h5M12 10h4M12 15h5"/></svg></span>
+          <span><b style="font-size:20px">VCF Workbench</b><i style="color:var(--mute)">DEPLOYMENT REFERENCE · 5.2.1</i></span>
+        </div>
+        <p>An interactive planning and reference workbench for the VMware Cloud Foundation 5.2 branch. Computations are derived from your inputs; version-specific figures must be confirmed against the official release notes and BOM.</p>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><span class="chip ok"><span class="led"></span> Planner live</span><span class="chip cy">5.2.x branch</span></div>
+      </div>
+      <div class="fc"><h5>Plan</h5><a href="#plan">Network planner</a><a href="#plan">Hosts &amp; storage</a><a href="#plan">DNS generator</a><a href="#plan">Pre-flight validation</a><a href="#plan">Artifacts</a></div>
+      <div class="fc"><h5>Build</h5><a href="#arch">Architecture explorer</a><a href="#runbook">Bring-up runbook</a><a href="#inventory">Inventory records</a><a href="#sizing">Sizing &amp; capacity</a></div>
+      <div class="fc"><h5>Operate</h5><a href="#day2">Lifecycle order</a><a href="#day2">Backup scope</a><a href="#day2">Certs &amp; credentials</a><a href="#trouble">Fault matrix</a></div>
+      <div class="fc"><h5>Reference</h5><a href="#ref">Ports &amp; protocols</a><a href="#ref">CLI commands</a><a href="#ref">Log paths</a><a href="#overview">Scope &amp; verification</a></div>
+    </div>
+    <div class="word" aria-hidden="true">VCF 5.2.1</div>
+    <div class="fbot"><span>Deployment workbench · planning aid, not a substitute for official documentation</span><span style="margin-left:auto">SDDC Manager · vCenter 8.0 U3 · ESXi 8.0 U3 · NSX 4.2.x · vSAN 8.0 U3</span></div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Record details">
+  <div class="dh"><div class="ti2" id="dIco"></div><div style="flex:1;min-width:0"><div class="dt" id="dType">RECORD</div><h3 id="dName">—</h3></div><button class="ibtn" id="dClose" aria-label="Close" style="background:var(--paper);border-color:var(--line2);color:var(--mute)">✕</button></div>
+  <div class="dtabs" id="dTabs"><button class="dtab on" data-d="overview">Overview</button><button class="dtab" data-d="edit">Edit</button><button class="dtab" data-d="json">JSON</button></div>
+  <div class="db" id="dBody"></div>
+  <div class="df" id="dFoot"></div>
+</aside>
+
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cbox"><input id="cmdIn" placeholder="Jump to a section or run a command…" autocomplete="off" spellcheck="false"><div class="clist" id="cmdList"></div></div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function uid(p){return p+'-'+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function safe(fn,name){try{fn();}catch(e){if(window.console)console.error('[workbench] '+name+':',e);}}
+function copyObj(o){return JSON.parse(JSON.stringify(o));}
+var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var ICON={
+ appliance:'<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M6 8h8M6 12h5"/>',
+ host:'<rect x="3" y="4" width="14" height="5" rx="1"/><rect x="3" y="11" width="14" height="5" rx="1"/><path d="M6 6.5h.01M6 13.5h.01"/>',
+ network:'<circle cx="10" cy="4" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="16" cy="15" r="2"/><path d="M10 6v4M10 10L4.8 13.4M10 10l5.2 3.4"/>',
+ storage:'<ellipse cx="10" cy="5" rx="6.5" ry="2.6"/><path d="M3.5 5v10c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V5"/><path d="M3.5 10c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6"/>',
+ bolt:'<path d="M11 2L4 11h5l-1 7 7-9h-5z"/>',
+ check:'<path d="M4 10.4l3.8 3.8L16 5.8"/>',
+ globe:'<circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2 2.2 3 4.8 3 7.5s-1 5.3-3 7.5c-2-2.2-3-4.8-3-7.5s1-5.3 3-7.5z"/>',
+ shield:'<path d="M10 2.5l6 2.4v5c0 4-2.6 6.6-6 7.6-3.4-1-6-3.6-6-7.6v-5z"/><path d="M7.4 10l1.9 1.9 3.5-3.6"/>',
+ clock:'<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4.4l3 1.8"/>',
+ copy:'<rect x="6.5" y="6.5" width="10" height="11" rx="2"/><path d="M13.5 6.5v-2a2 2 0 00-2-2h-6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
+ down:'<path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 16h12"/>',
+ ops:'<path d="M2.5 14l4-5 3.2 3.4L14 6l3.5 4"/><path d="M2.5 17.5h15"/>'
+};
+function svg(k,w){w=w||16;return '<svg viewBox="0 0 20 20" width="'+w+'" height="'+w+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+(ICON[k]||ICON.bolt)+'</svg>';}
+
+/* reveal first — content can never be hidden by a later failure */
+safe(function(){
+  if(!('IntersectionObserver' in window)||RM)return;
+  var io=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){e.target.classList.add('anim');io.unobserve(e.target);}});},{threshold:.06,rootMargin:'0px 0px -30px 0px'});
+  $$('.rv').forEach(function(el){io.observe(el);});
+},'reveal');
+
+/* sound */
+var Sound={on:true,ctx:null,g:null,
+ init:function(){if(this.ctx)return;try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.ctx=new A();this.g=this.ctx.createGain();this.g.gain.value=.05;this.g.connect(this.ctx.destination);}catch(e){}},
+ tone:function(f,d,t,v){if(!this.on)return;this.init();if(!this.ctx)return;if(this.ctx.state==='suspended'){try{this.ctx.resume();}catch(e){}}
+  var n=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,n);
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v||1,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+  o.connect(g);g.connect(this.g);o.start(n);o.stop(n+d+.03);},
+ tick:function(){this.tone(940,.05,'triangle',.42);},click:function(){this.tone(560,.06,'square',.28);},
+ ok:function(){var s=this;this.tone(700,.12,'sine',.8);setTimeout(function(){s.tone(1050,.2,'sine',.55);},90);},
+ err:function(){this.tone(190,.22,'sawtooth',.42);},open:function(){this.tone(450,.09,'sine',.42);}};
+safe(function(){var b=$('#soundBtn');b.addEventListener('click',function(){
+  Sound.on=!Sound.on;b.classList.toggle('on',Sound.on);b.setAttribute('aria-pressed',String(Sound.on));
+  b.title=Sound.on?'Sound on — click to mute':'Sound muted — click to enable';
+  var w=b.querySelector('.wv');if(w)w.style.opacity=Sound.on?'1':'.2';
+  if(Sound.on){Sound.init();Sound.click();}
+  toast(Sound.on?'Sound enabled':'Sound muted',Sound.on?'Interface audio is on.':'Everything is quiet now.','info');});},'sound');
+
+/* toasts */
+function toast(title,sub,kind,undo){
+  var host=$('#toasts');if(!host)return;
+  var el=document.createElement('div');el.className='toast '+(kind||'ok');
+  el.innerHTML='<div class="ti3">'+svg(kind==='err'?'bolt':kind==='info'?'globe':'check',14)+'</div><div class="tm">'+esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+(undo?'<button class="btn xs">Undo</button>':'')+'<div class="bar"></div>';
+  host.appendChild(el);var done=false;
+  function kill(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},300);}
+  var t=setTimeout(kill,6000);
+  if(undo)el.querySelector('button').addEventListener('click',function(){clearTimeout(t);undo();kill();});
+  el.addEventListener('click',function(e){if(e.target.tagName!=='BUTTON'){clearTimeout(t);kill();}});
+  while(host.children.length>4)host.removeChild(host.firstChild);
+}
+function copyText(t,msg){
+  function ok(){Sound.ok();toast(msg||'Copied','On your clipboard.','ok');}
+  function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){toast('Copy failed','Select the text manually.','err');}document.body.removeChild(ta);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+}
+function download(name,text,mime){
+  try{var b=new Blob([text],{type:mime||'text/plain;charset=utf-8'});var u=URL.createObjectURL(b);
+    var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();
+    document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},1500);
+    Sound.ok();toast('Downloaded '+name,'Saved to your device.','ok');}
+  catch(e){Sound.err();toast('Download blocked','Your browser refused the file.','err');}
+}
+
+/* ---------- IP maths ---------- */
+function ip2int(ip){var p=String(ip).split('.');if(p.length!==4)return null;var n=0;for(var i=0;i<4;i++){var o=parseInt(p[i],10);if(isNaN(o)||o<0||o>255)return null;n=n*256+o;}return n>>>0;}
+function int2ip(n){n=n>>>0;return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');}
+function parseCidr(c){var m=String(c).trim().split('/');var ip=ip2int(m[0]);var b=parseInt(m[1],10);if(ip===null||isNaN(b)||b<8||b>30)return null;
+  var mask=b===0?0:(0xFFFFFFFF<<(32-b))>>>0;var net=(ip&mask)>>>0;var bc=(net|(~mask>>>0))>>>0;
+  return {ip:ip,bits:b,mask:mask,net:net,bc:bc,network:int2ip(net),broadcast:int2ip(bc),gw:int2ip(net+1),first:int2ip(net+1),last:int2ip(bc-1),size:(bc-net+1),usable:(bc-net-1)};}
+function overlaps(a,b){if(!a||!b)return false;return !(a.bc<b.net||b.bc<a.net);}
+function inSub(net,ip){var n=ip2int(ip);if(n===null||!net)return false;return n>=net.net&&n<=net.bc;}
+
+/* ---------- STATE ---------- */
+var DEFPLAN={base:'192.168.10.0/24',domain:'corp.local',prefix:'192.168',mask:'24',
+ vlanMgmt:'10',vlanVmotion:'20',vlanVsan:'30',vlanHostTep:'40',vlanEdgeTep:'50',vlanUp1:'60',vlanUp2:'61',
+ ntp:'192.168.10.6',jumbo:true,bgpAuth:true,
+ storage:'vsan-esa',hosts:4,cores:32,ram:512,disks:3,diskSize:3.84,ftt:'1',raid:'r1',slack:25,dedup:true,encrypt:false,
+ site:'bom01',vcName:'vc-mgmt-01',nsxName:'nsx-mgmt-vip',sddcName:'sddc-mgmt-01',cbName:'cb-mgmt-01',offset:10,hostOffset:101,ptr:true};
+var S={plan:copyObj(DEFPLAN),inv:[],views:[
+  {id:'all',name:'All records',kind:'all',status:'all',q:'',sys:true},
+  {id:'app',name:'Appliances',kind:'appliance',status:'all',q:'',sys:true},
+  {id:'hosts',name:'ESXi hosts',kind:'host',status:'all',q:'',sys:true},
+  {id:'blk',name:'Blocked',kind:'all',status:'blocked',q:'',sys:true}
+],view:'all',filter:{kind:'all',status:'all',q:''},sort:'manual',sel:{},selN:0,
+ checks:{},dId:null,dTab:'overview',extra:'',
+ topo:{layout:'layered',scale:1,density:.7,speed:1,glow:.65,zoom:1,palette:'phosphor',grid:true,labels:true,motion:!RM}};
+
+var APPS=[
+ {role:'Cloud Builder',vcpu:4,ram:16,disk:200,count:1,note:'Bring-up only; power off after success'},
+ {role:'SDDC Manager',vcpu:4,ram:16,disk:512,count:1,note:'Permanent lifecycle authority'},
+ {role:'vCenter Server (Medium)',vcpu:8,ram:30,disk:1000,count:1,note:'Per domain; size to inventory'},
+ {role:'NSX Manager',vcpu:6,ram:24,disk:300,count:3,note:'3-node cluster + VIP'},
+ {role:'NSX Edge (Large)',vcpu:8,ram:32,disk:200,count:2,note:'T0/T1 north-south'},
+ {role:'Aria Suite Lifecycle',vcpu:4,ram:16,disk:200,count:1,note:'Optional — Aria deployment'},
+ {role:'Aria Operations',vcpu:8,ram:32,disk:500,count:1,note:'Optional — monitoring'},
+ {role:'Aria Operations for Logs',vcpu:8,ram:16,disk:500,count:3,note:'Optional — log cluster'}
+];
+
+function seedInv(){
+  var p=S.plan,n=parseCidr(p.base)||parseCidr('192.168.10.0/24'),off=parseInt(p.offset,10)||10,ho=parseInt(p.hostOffset,10)||101;
+  function ip(o){return int2ip(n.net+o);}
+  var out=[],i=0;
+  function mk(o){var b={id:uid('r'),status:'planned',notes:'',createdAt:Date.now()-(20-i++)*3600000};for(var k in o)b[k]=o[k];out.push(b);}
+  mk({name:p.cbName,kind:'appliance',role:'Cloud Builder',fqdn:p.cbName+'.'+p.domain,ip:ip(off),vcpu:4,ram:16,disk:200,vlan:p.vlanMgmt,notes:'Bring-up appliance — power off after success.'});
+  mk({name:p.sddcName,kind:'appliance',role:'SDDC Manager',fqdn:p.sddcName+'.'+p.domain,ip:ip(off+1),vcpu:4,ram:16,disk:512,vlan:p.vlanMgmt,status:'planned',notes:'Owns lifecycle, credentials, certificates, backups.'});
+  mk({name:p.vcName,kind:'appliance',role:'vCenter Server',fqdn:p.vcName+'.'+p.domain,ip:ip(off+2),vcpu:8,ram:30,disk:1000,vlan:p.vlanMgmt,notes:'Management domain vCenter.'});
+  mk({name:p.nsxName,kind:'network',role:'NSX Manager VIP',fqdn:p.nsxName+'.'+p.domain,ip:ip(off+10),vcpu:0,ram:0,disk:0,vlan:p.vlanMgmt,notes:'Cluster VIP — front-ends 3 manager nodes.'});
+  for(var m=1;m<=3;m++)mk({name:'nsx-mgr-0'+m,kind:'appliance',role:'NSX Manager node',fqdn:'nsx-mgr-0'+m+'.'+p.domain,ip:ip(off+10+m),vcpu:6,ram:24,disk:300,vlan:p.vlanMgmt,notes:'Cluster member '+m+' of 3.'});
+  for(var e=1;e<=2;e++)mk({name:'edge-0'+e,kind:'network',role:'NSX Edge (Large)',fqdn:'edge-0'+e+'.'+p.domain,ip:ip(off+20+e),vcpu:8,ram:32,disk:200,vlan:p.vlanMgmt,notes:'Edge cluster member — T0 uplinks + BGP.'});
+  for(var h=1;h<=Math.max(4,parseInt(S.plan.hosts,10)||4);h++){
+    var nm=p.site+'-esx-m'+(h<10?'0'+h:h);
+    mk({name:nm,kind:'host',role:'ESXi 8.0 U3 host',fqdn:nm+'.'+p.domain,ip:ip(ho+h-1),vcpu:parseInt(p.cores,10)||32,ram:parseInt(p.ram,10)||512,disk:0,vlan:p.vlanMgmt,status:h<=2?'validated':'planned',notes:'Management domain host '+h+'.'});
+  }
+  mk({name:'vsanDatastore',kind:'storage',role:'vSAN datastore',fqdn:'—',ip:'—',vcpu:0,ram:0,disk:0,vlan:p.vlanVsan,notes:'Principal storage for the management domain.'});
+  mk({name:'tor-a / tor-b',kind:'network',role:'Physical leaf pair',fqdn:'—',ip:'—',vcpu:0,ram:0,disk:0,vlan:p.vlanUp1,notes:'BGP peers to NSX Edge uplinks. MTU 9000 on TEP/vSAN.'});
+  out[3].status='blocked';out[3].notes='Blocked: PTR record missing for the VIP — add reverse DNS before bring-up.';
+  return out;
+}
+function save(){try{localStorage.setItem('vcf.workbench.v1',JSON.stringify({plan:S.plan,inv:S.inv,checks:S.checks,views:S.views.filter(function(v){return !v.sys;}),topo:S.topo,extra:S.extra}));}catch(e){}}
+safe(function(){
+  var raw=null;try{raw=localStorage.getItem('vcf.workbench.v1');}catch(e){}
+  if(raw){var d=JSON.parse(raw);
+    if(d.plan)for(var k in d.plan)S.plan[k]=d.plan[k];
+    S.inv=(d.inv&&d.inv.length)?d.inv:seedInv();
+    S.checks=d.checks||{};if(d.views&&d.views.length)S.views=S.views.concat(d.views);
+    if(d.topo)for(var t in d.topo)S.topo[t]=d.topo[t];
+    S.extra=d.extra||'';
+  } else S.inv=seedInv();
+},'load');
+
+/* ---------- network plan ---------- */
+function roleNets(){
+  var p=S.plan,pre=p.prefix||'192.168',bits=parseInt(p.mask,10)||24;
+  var defs=[
+   ['Management',p.vlanMgmt,10,1500,'All mgmt VMs & ESX vmk0'],
+   ['vMotion',p.vlanVmotion,20,p.jumbo?9000:1500,'Live migration'],
+   ['vSAN',p.vlanVsan,30,p.jumbo?9000:1500,'Storage traffic'],
+   ['NSX Host TEP',p.vlanHostTep,40,p.jumbo?9000:1500,'Host overlay'],
+   ['NSX Edge TEP',p.vlanEdgeTep,50,p.jumbo?9000:1500,'Edge overlay'],
+   ['Edge Uplink 1',p.vlanUp1,60,1500,'BGP peer to ToR-A'],
+   ['Edge Uplink 2',p.vlanUp2,61,1500,'BGP peer to ToR-B']
+  ];
+  return defs.map(function(d){
+    var third=d[2];var cidr=pre+'.'+third+'.0/'+bits;
+    if(bits!==24){var b=parseCidr(pre+'.0.0/16');cidr=pre+'.'+Math.floor((third*(1<<(24-bits))/256))+'.0/'+bits;
+      /* fall back to a simple sequential carve inside the /16 */
+      var step=1<<(24-bits);var netInt=ip2int(pre+'.0.0')+d[2]*step;cidr=int2ip(netInt)+'/'+bits;}
+    var n=parseCidr(cidr);
+    return {name:d[0],vlan:d[1],cidr:cidr,net:n,mtu:d[3],note:d[4]};
+  });
+}
+function renderNet(){
+  var nets=roleNets();
+  var rows=nets.map(function(r){
+    if(!r.net)return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.vlan)+'</td><td colspan="4" style="color:var(--red)">Invalid CIDR — check prefix / mask</td></tr>';
+    return '<tr><td>'+esc(r.name)+'</td><td><code>'+esc(r.vlan)+'</code></td><td><code>'+esc(r.cidr)+'</code></td>'+
+      '<td class="hs"><code>'+esc(r.net.gw)+'</code></td><td class="hs"><code>'+esc(r.net.first)+' – '+esc(r.net.last)+'</code></td>'+
+      '<td><code>'+r.mtu+'</code></td><td class="hs">'+esc(r.note)+'</td></tr>';
+  }).join('');
+  $('#netTable').innerHTML='<thead><tr><th>Network</th><th>VLAN</th><th>Subnet</th><th class="hs">Gateway</th><th class="hs">Usable range</th><th>MTU</th><th class="hs">Purpose</th></tr></thead><tbody>'+rows+'</tbody>';
+  var jumboNets=nets.filter(function(r){return r.mtu===9000;}).map(function(r){return r.vlan;}).join(',');
+  var all=nets.map(function(r){return r.vlan;}).join(',');
+  $('#swCfg').innerHTML=
+   '<span class="c">! ToR configuration sketch — adapt to your network OS</span>\n'+
+   '<span class="k">vlan</span> '+all+'\n'+
+   '<span class="c">! jumbo frames on storage / overlay VLANs</span>\n'+
+   '<span class="k">system mtu</span> <span class="n">9216</span>\n\n'+
+   '<span class="k">interface</span> Ethernet1/1\n'+
+   '  <span class="f">description</span> <span class="s">ESX-mgmt-01 vmnic0</span>\n'+
+   '  <span class="f">switchport mode</span> trunk\n'+
+   '  <span class="f">switchport trunk allowed vlan</span> <span class="n">'+all+'</span>\n'+
+   '  <span class="f">mtu</span> <span class="n">9216</span>\n'+
+   '  <span class="f">spanning-tree port type</span> edge\n'+
+   '  <span class="f">spanning-tree bpduguard</span> enable\n'+
+   '  <span class="f">no shutdown</span>\n\n'+
+   '<span class="c">! BGP peering toward NSX Edge uplinks</span>\n'+
+   '<span class="k">router bgp</span> <span class="n">65000</span>\n'+
+   '  <span class="f">neighbor</span> <span class="n">'+(parseCidr(nets[5].cidr)?int2ip(parseCidr(nets[5].cidr).net+2):'—')+'</span> <span class="f">remote-as</span> <span class="n">65001</span>\n'+
+   (S.plan.bgpAuth?'  <span class="f">neighbor</span> <span class="n">'+(parseCidr(nets[5].cidr)?int2ip(parseCidr(nets[5].cidr).net+2):'—')+'</span> <span class="f">password</span> <span class="m">&lt;strong-md5-secret&gt;</span>\n':'')+
+   '  <span class="f">neighbor</span> <span class="n">'+(parseCidr(nets[6].cidr)?int2ip(parseCidr(nets[6].cidr).net+2):'—')+'</span> <span class="f">remote-as</span> <span class="n">65001</span>\n'+
+   (S.plan.bgpAuth?'  <span class="f">neighbor</span> <span class="n">'+(parseCidr(nets[6].cidr)?int2ip(parseCidr(nets[6].cidr).net+2):'—')+'</span> <span class="f">password</span> <span class="m">&lt;strong-md5-secret&gt;</span>\n':'')+
+   '  <span class="f">maximum-paths</span> <span class="n">2</span>\n\n'+
+   '<span class="c">! verify end-to-end jumbo on: '+(jumboNets||'none')+'</span>';
+}
+function netCsv(){
+  var nets=roleNets();
+  var out='Network,VLAN,Subnet,Gateway,First usable,Last usable,Broadcast,MTU,Purpose\n';
+  nets.forEach(function(r){
+    out+=[r.name,r.vlan,r.cidr,r.net?r.net.gw:'',r.net?r.net.first:'',r.net?r.net.last:'',r.net?r.net.broadcast:'',r.mtu,r.note].join(',')+'\n';
+  });
+  return out;
+}
+
+/* ---------- capacity ---------- */
+function capacity(){
+  var p=S.plan,hosts=parseInt(p.hosts,10)||4,disks=parseInt(p.disks,10)||0,size=parseFloat(p.diskSize)||0;
+  var isVsan=p.storage.indexOf('vsan')===0;
+  var raw=isVsan?hosts*disks*size:0;
+  var ftt=parseInt(p.ftt,10),raid=p.raid,factor=1,minHosts=2;
+  if(!isVsan){factor=1;minHosts=2;}
+  else if(ftt===0){factor=1;minHosts=1;}
+  else if(raid==='r1'){factor=1/(ftt+1);minHosts=ftt*2+1;}
+  else if(raid==='r5'){factor=ftt===1?0.75:0.667;minHosts=ftt===1?4:6;}
+  else {factor=0.667;minHosts=6;}
+  var afterPolicy=raw*factor;
+  var slack=parseInt(p.slack,10)||25;
+  var usable=afterPolicy*(1-slack/100);
+  var appVcpu=0,appRam=0,appDisk=0;
+  APPS.forEach(function(a){appVcpu+=a.vcpu*a.count;appRam+=a.ram*a.count;appDisk+=a.disk*a.count;});
+  var totalCores=hosts*(parseInt(p.cores,10)||32),totalRam=hosts*(parseInt(p.ram,10)||512);
+  return {isVsan:isVsan,raw:raw,factor:factor,afterPolicy:afterPolicy,usable:usable,slack:slack,
+    minHosts:minHosts,hosts:hosts,ftt:ftt,raid:raid,appVcpu:appVcpu,appRam:appRam,appDisk:appDisk,
+    totalCores:totalCores,totalRam:totalRam,ok:hosts>=minHosts};
+}
+function renderCap(){
+  var c=capacity(),p=S.plan;
+  function box(k,v,sub,tone){return '<div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper2)"><div class="mono" style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)">'+k+'</div><div style="font-family:var(--disp);font-weight:800;font-size:23px;letter-spacing:-.03em;color:'+(tone||'var(--navy)')+'">'+v+'</div>'+(sub?'<div style="font-size:11.5px;color:var(--mute)">'+sub+'</div>':'')+'</div>';}
+  var g='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px">';
+  if(c.isVsan){
+    g+=box('Raw capacity',c.raw.toFixed(1)+' TB',p.hosts+' hosts × '+p.disks+' × '+p.diskSize+' TB');
+    g+=box('After '+p.raid.toUpperCase()+' FTT-'+c.ftt,c.afterPolicy.toFixed(1)+' TB','policy factor ×'+c.factor.toFixed(3));
+    g+=box('Usable (−'+c.slack+'% slack)',c.usable.toFixed(1)+' TB','operational target','var(--lime)');
+  } else {
+    g+=box('Principal storage',p.storage==='nfs'?'NFS v3':'vVols','capacity provided by the array');
+    g+=box('vSAN raw','—','not applicable for this storage type');
+  }
+  g+=box('Policy host floor',c.minHosts+' hosts',c.ok?'satisfied by '+c.hosts+' hosts':'NOT met by '+c.hosts+' hosts',c.ok?'var(--lime)':'var(--red)');
+  g+=box('Cluster cores',c.totalCores,'appliance demand ≈ '+c.appVcpu+' vCPU');
+  g+=box('Cluster RAM',c.totalRam+' GB','appliance demand ≈ '+c.appRam+' GB');
+  g+=box('Appliance disk',(c.appDisk/1000).toFixed(2)+' TB','reference footprint — verify BOM');
+  g+='</div>';
+  var notes=[];
+  if(!c.ok)notes.push('<span class="chip er">Host floor not met</span> '+p.raid.toUpperCase()+' with FTT-'+c.ftt+' needs at least '+c.minHosts+' hosts. Add hosts or change the policy.');
+  if(p.storage==='vsan-esa'&&parseInt(p.disks,10)<3)notes.push('<span class="chip wa">ESA disk count</span> vSAN ESA expects a minimum of 3 NVMe data devices per host — you have '+p.disks+'.');
+  if(c.isVsan&&c.usable*1000<c.appDisk)notes.push('<span class="chip er">Insufficient datastore</span> Appliance disk demand ('+c.appDisk+' GB) exceeds usable capacity. Add capacity before bring-up.');
+  if(parseInt(p.hosts,10)<4&&c.isVsan)notes.push('<span class="chip wa">Management domain</span> VCF 5.x management domain on vSAN conventionally starts at 4 hosts. Confirm the supported minimum for your build.');
+  if(!p.jumbo)notes.push('<span class="chip wa">MTU</span> Jumbo frames are off. vSAN and NSX TEP networks should run MTU 9000 end-to-end.');
+  if(p.encrypt)notes.push('<span class="chip in">KMS required</span> vSAN encryption needs a reachable, highly-available KMS with backed-up keys.');
+  if(!notes.length)notes.push('<span class="chip ok">Sizing consistent</span> No structural conflicts detected in the current plan.');
+  $('#capOut').innerHTML=g+'<div style="display:grid;gap:7px;font-size:12.5px;color:var(--ink2)">'+notes.map(function(n){return '<div>'+n+'</div>';}).join('')+'</div>';
+  var rows=APPS.map(function(a){return '<tr><td>'+esc(a.role)+'</td><td><code>'+a.vcpu+'</code></td><td><code>'+a.ram+' GB</code></td><td><code>'+a.disk+' GB</code></td><td><code>'+a.count+'</code></td><td class="hs">'+esc(a.note)+'</td></tr>';}).join('');
+  $('#appTable').innerHTML='<thead><tr><th>Appliance</th><th>vCPU</th><th>RAM</th><th>Disk</th><th>Qty</th><th class="hs">Note</th></tr></thead><tbody>'+rows+'</tbody>';
+}
+function appCsv(){var o='Appliance,vCPU,RAM GB,Disk GB,Count,Note\n';APPS.forEach(function(a){o+=[a.role,a.vcpu,a.ram,a.disk,a.count,a.note].join(',')+'\n';});return o;}
+
+/* ---------- DNS ---------- */
+function dnsRecords(){
+  var p=S.plan,n=parseCidr(p.base)||parseCidr('192.168.10.0/24'),off=parseInt(p.offset,10)||10,ho=parseInt(p.hostOffset,10)||101;
+  function ip(o){return int2ip(n.net+o);}
+  var recs=[
+   [p.cbName,ip(off),'Cloud Builder'],
+   [p.sddcName,ip(off+1),'SDDC Manager'],
+   [p.vcName,ip(off+2),'vCenter Server'],
+   [p.nsxName,ip(off+10),'NSX Manager VIP'],
+   ['nsx-mgr-01',ip(off+11),'NSX Manager node 1'],
+   ['nsx-mgr-02',ip(off+12),'NSX Manager node 2'],
+   ['nsx-mgr-03',ip(off+13),'NSX Manager node 3'],
+   ['edge-01',ip(off+21),'NSX Edge 01'],
+   ['edge-02',ip(off+22),'NSX Edge 02']
+  ];
+  var hc=Math.max(4,parseInt(p.hosts,10)||4);
+  for(var h=1;h<=hc;h++){var nm=p.site+'-esx-m'+(h<10?'0'+h:h);recs.push([nm,ip(ho+h-1),'ESXi host '+h]);}
+  return {recs:recs,net:n};
+}
+function renderDns(){
+  var p=S.plan,d=dnsRecords(),dom=p.domain,pad=26;
+  function padName(s){var t=s+'.'+dom+'.';while(t.length<pad)t+=' ';return t;}
+  var fwd='<span class="c">; forward zone — '+dom+'</span>\n$ORIGIN '+dom+'.\n$TTL 3600\n@   IN SOA ns1.'+dom+'. hostmaster.'+dom+'. ( 2026010101 3600 900 604800 3600 )\n    IN NS  ns1.'+dom+'.\n\n';
+  d.recs.forEach(function(r){fwd+='<span class="k">'+padName(r[0])+'</span>IN A  <span class="n">'+r[1]+'</span>  <span class="c">; '+r[2]+'</span>\n';});
+  $('#zoneFwd').innerHTML=fwd;
+  if(p.ptr){
+    var oct=String(d.net.network).split('.');var revZone=oct[2]+'.'+oct[1]+'.'+oct[0]+'.in-addr.arpa';
+    var rev='<span class="c">; reverse zone — '+revZone+'</span>\n$ORIGIN '+revZone+'.\n$TTL 3600\n@   IN SOA ns1.'+dom+'. hostmaster.'+dom+'. ( 2026010101 3600 900 604800 3600 )\n    IN NS  ns1.'+dom+'.\n\n';
+    d.recs.forEach(function(r){var last=String(r[1]).split('.')[3];var t=last;while(t.length<5)t+=' ';
+      rev+='<span class="k">'+t+'</span>IN PTR <span class="s">'+r[0]+'.'+dom+'.</span>\n';});
+    $('#zoneRev').innerHTML=rev;
+  } else $('#zoneRev').innerHTML='<span class="c">; PTR generation disabled — bring-up WILL fail without reverse records</span>';
+  var ps='<span class="c"># Windows DNS — forward + reverse</span>\n<span class="k">$zone</span> = <span class="s">"'+dom+'"</span>\n<span class="k">$rev</span>  = <span class="s">"'+(function(){var o=String(d.net.network).split('.');return o[2]+'.'+o[1]+'.'+o[0]+'.in-addr.arpa';})()+'</span>\n\n';
+  d.recs.forEach(function(r){
+    ps+='<span class="f">Add-DnsServerResourceRecordA</span> -ZoneName <span class="k">$zone</span> -Name <span class="s">"'+r[0]+'"</span> -IPv4Address <span class="s">"'+r[1]+'"</span> -CreatePtr\n';
+  });
+  ps+='\n<span class="c"># verify both directions before bring-up</span>\n';
+  d.recs.slice(0,4).forEach(function(r){ps+='<span class="f">Resolve-DnsName</span> <span class="s">'+r[0]+'.'+dom+'</span>\n<span class="f">Resolve-DnsName</span> <span class="s">'+r[1]+'</span>\n';});
+  $('#zonePs').innerHTML=ps;
+}
+function dnsText(){
+  var f=$('#zoneFwd').textContent,r=$('#zoneRev').textContent;
+  return '; ==== FORWARD ====\n'+f+'\n; ==== REVERSE ====\n'+r+'\n';
+}
+
+/* ---------- validation ---------- */
+function validate(){
+  var p=S.plan,res=[],nets=roleNets(),c=capacity();
+  function add(state,title,detail){res.push({s:state,t:title,d:detail});}
+  var base=parseCidr(p.base);
+  if(!base)add('fail','Base network parses','"'+p.base+'" is not a valid CIDR (use e.g. 192.168.10.0/24).');
+  else add('pass','Base network parses',base.network+'/'+base.bits+' · '+base.usable+' usable addresses');
+  if(!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(p.domain))add('fail','DNS domain format','"'+p.domain+'" does not look like a valid FQDN suffix.');
+  else add('pass','DNS domain format',p.domain);
+  var vlans=[p.vlanMgmt,p.vlanVmotion,p.vlanVsan,p.vlanHostTep,p.vlanEdgeTep,p.vlanUp1,p.vlanUp2];
+  var seen={},dup=[],bad=[];
+  vlans.forEach(function(v){var n=parseInt(v,10);if(isNaN(n)||n<1||n>4094)bad.push(v);if(seen[n])dup.push(n);seen[n]=1;});
+  if(bad.length)add('fail','VLAN IDs in range 1–4094','Invalid: '+bad.join(', '));
+  else if(dup.length)add('fail','VLAN IDs unique','Duplicate VLAN IDs: '+dup.join(', '));
+  else add('pass','VLAN IDs unique and in range',vlans.join(', '));
+  var ov=[];
+  for(var i=0;i<nets.length;i++)for(var j=i+1;j<nets.length;j++){
+    if(nets[i].net&&nets[j].net&&overlaps(nets[i].net,nets[j].net))ov.push(nets[i].name+' ↔ '+nets[j].name);}
+  if(ov.length)add('fail','Role subnets do not overlap',ov.join('; '));
+  else add('pass','Role subnets do not overlap',nets.length+' role networks are disjoint');
+  var mg=nets[0].net;
+  if(mg&&ip2int(p.ntp)!==null){
+    if(inSub(mg,p.ntp))add('pass','NTP/DNS server inside management subnet',p.ntp+' ∈ '+mg.network+'/'+mg.bits);
+    else add('warn','NTP/DNS server outside management subnet',p.ntp+' is not in '+mg.network+'/'+mg.bits+' — routing must exist before bring-up.');
+  } else add('fail','NTP/DNS address parses','"'+p.ntp+'" is not a valid IPv4 address.');
+  var d=dnsRecords(),needed=d.recs.length;
+  if(p.ptr)add('pass','Reverse (PTR) records planned',needed+' A records + '+needed+' PTR records generated');
+  else add('fail','Reverse (PTR) records planned','PTR generation is OFF. Cloud Builder validation fails without reverse DNS for every appliance and host.');
+  if(base){
+    var out=[];d.recs.forEach(function(r){if(!inSub(base,r[1]))out.push(r[0]+' ('+r[1]+')');});
+    if(out.length)add('fail','Record IPs inside base network',out.join(', '));
+    else add('pass','Record IPs inside base network',needed+' records fall inside '+base.network+'/'+base.bits);
+    var coll={},cdup=[];d.recs.forEach(function(r){if(coll[r[1]])cdup.push(r[1]);coll[r[1]]=1;});
+    if(cdup.length)add('fail','No duplicate IP assignments',cdup.join(', '));
+    else add('pass','No duplicate IP assignments','All '+needed+' addresses unique');
+    if(base.usable<needed+8)add('warn','Address headroom','Only '+base.usable+' usable addresses for '+needed+' records — leave room for TEP pools and growth.');
+    else add('pass','Address headroom',base.usable+' usable vs '+needed+' planned records');
+  }
+  if(p.jumbo)add('pass','Jumbo frames planned','MTU 9000 on vMotion / vSAN / Host TEP / Edge TEP');
+  else add('fail','Jumbo frames planned','MTU 1500 everywhere. vSAN and NSX overlay require 9000 end-to-end.');
+  if(c.isVsan){
+    if(c.ok)add('pass','Host count meets policy floor',c.hosts+' hosts ≥ '+c.minHosts+' required for FTT-'+c.ftt+' '+c.raid.toUpperCase());
+    else add('fail','Host count meets policy floor',c.hosts+' hosts < '+c.minHosts+' required for FTT-'+c.ftt+' '+c.raid.toUpperCase());
+    if(p.storage==='vsan-esa'&&parseInt(p.disks,10)<3)add('fail','vSAN ESA device count',p.disks+' data devices per host — ESA expects a minimum of 3 NVMe devices.');
+    else add('pass','vSAN device count',p.disks+' data devices per host');
+    if(c.usable*1000<c.appDisk)add('fail','Datastore fits appliance demand','Usable '+(c.usable*1000).toFixed(0)+' GB < appliance demand '+c.appDisk+' GB');
+    else add('pass','Datastore fits appliance demand','Usable '+(c.usable*1000).toFixed(0)+' GB ≥ appliance demand '+c.appDisk+' GB');
+  } else add('warn','External principal storage',p.storage.toUpperCase()+' — confirm array reachability, zoning/mounts and that the build supports it as principal storage.');
+  if(parseInt(p.hosts,10)<4&&c.isVsan)add('warn','Management domain host convention','VCF 5.x management domain on vSAN conventionally starts at 4 hosts — confirm the supported minimum for 5.2.1.');
+  else add('pass','Management domain host convention',p.hosts+' hosts planned');
+  if(p.bgpAuth)add('pass','BGP authentication planned','MD5 secret must match on both NSX and the physical router.');
+  else add('warn','BGP authentication planned','No MD5 — any device on the uplink VLAN could attempt to peer.');
+  if(c.totalRam>=c.appRam*1.25)add('pass','RAM headroom for appliances',c.totalRam+' GB cluster vs '+c.appRam+' GB appliance demand');
+  else add('fail','RAM headroom for appliances',c.totalRam+' GB cluster is too tight for '+c.appRam+' GB of appliances plus HA overhead.');
+  if(p.encrypt)add('warn','KMS dependency','vSAN encryption enabled — KMS must be reachable and keys backed up before bring-up.');
+  var extra=String(S.extra||'').split('\n').filter(function(x){return x.trim();});
+  extra.forEach(function(x){add('warn','Manual: '+x.trim(),'Operator-asserted — attach evidence to the change record.');});
+  return res;
+}
+function renderValid(){
+  var res=validate(),p=0,w=0,f=0;
+  res.forEach(function(r){if(r.s==='pass')p++;else if(r.s==='warn')w++;else f++;});
+  $('#vCount').textContent=res.length+' checks';
+  $('#vList').innerHTML=res.map(function(r){
+    var g=r.s==='pass'?'✓':r.s==='warn'?'!':'✕';
+    return '<div class="vrow '+r.s+'"><div class="vico">'+g+'</div><div><div class="vt">'+esc(r.t)+'</div><div class="vd">'+esc(r.d)+'</div></div>'+
+      '<span class="chip '+(r.s==='pass'?'ok':r.s==='warn'?'wa':'er')+'">'+r.s+'</span></div>';
+  }).join('');
+  $('#vSummary').innerHTML=
+   '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
+   '<div style="border:1px solid #A9E5C6;background:#F6FDF9;border-radius:9px;padding:10px;text-align:center"><div style="font-family:var(--disp);font-size:22px;font-weight:800;color:#087443">'+p+'</div><div class="mono" style="font-size:9px;letter-spacing:.12em;color:var(--mute)">PASS</div></div>'+
+   '<div style="border:1px solid #FBDCA6;background:#FFFCF5;border-radius:9px;padding:10px;text-align:center"><div style="font-family:var(--disp);font-size:22px;font-weight:800;color:#93590A">'+w+'</div><div class="mono" style="font-size:9px;letter-spacing:.12em;color:var(--mute)">WARN</div></div>'+
+   '<div style="border:1px solid #FBD3CE;background:#FEF7F6;border-radius:9px;padding:10px;text-align:center"><div style="font-family:var(--disp);font-size:22px;font-weight:800;color:#B42318">'+f+'</div><div class="mono" style="font-size:9px;letter-spacing:.12em;color:var(--mute)">FAIL</div></div></div>'+
+   (f?'<p style="font-size:12.5px;color:#B42318;font-weight:600">Do not start bring-up with FAIL items outstanding.</p>':'<p style="font-size:12.5px;color:#087443;font-weight:600">No blocking failures in the current plan.</p>');
+}
+function validReport(){
+  var res=validate(),o='VCF 5.2.1 pre-flight validation report\nGenerated: '+new Date().toISOString()+'\n\n';
+  res.forEach(function(r){o+='['+r.s.toUpperCase()+'] '+r.t+'\n    '+r.d+'\n';});
+  return o;
+}
+
+/* ---------- artifacts ---------- */
+function specJson(){
+  var p=S.plan,nets=roleNets(),c=capacity(),d=dnsRecords();
+  return JSON.stringify({
+    apiVersion:'vcf.workbench/v1',kind:'ManagementDomainPlan',
+    meta:{version:'5.2.1',pathway:'greenfield',site:p.site,domain:p.domain,generated:new Date().toISOString(),
+      disclaimer:'Planning artifact. Verify component builds, appliance sizes and host minimums against the VCF 5.2.1 release notes and BOM.'},
+    network:{base:p.base,ntp:p.ntp,dns:p.ntp,mtuPolicy:p.jumbo?'9000 on vMotion/vSAN/TEP':'1500 (non-compliant)',
+      roles:nets.map(function(r){return {name:r.name,vlan:parseInt(r.vlan,10),cidr:r.cidr,gateway:r.net?r.net.gw:null,range:r.net?[r.net.first,r.net.last]:null,mtu:r.mtu};}),
+      bgp:{localAs:65001,remoteAs:65000,md5:p.bgpAuth}},
+    compute:{hosts:parseInt(p.hosts,10),coresPerHost:parseInt(p.cores,10),ramPerHostGb:parseInt(p.ram,10),
+      clusterCores:c.totalCores,clusterRamGb:c.totalRam},
+    storage:{principal:p.storage,devicesPerHost:parseInt(p.disks,10),deviceSizeTb:parseFloat(p.diskSize),
+      ftt:parseInt(p.ftt,10),policy:p.raid,slackPercent:parseInt(p.slack,10),dedupCompression:p.dedup,encryption:p.encrypt,
+      rawTb:+c.raw.toFixed(2),afterPolicyTb:+c.afterPolicy.toFixed(2),usableTb:+c.usable.toFixed(2),policyHostFloor:c.minHosts},
+    dns:{forward:d.recs.map(function(r){return {host:r[0],fqdn:r[0]+'.'+p.domain,ip:r[1],role:r[2]};}),reverse:p.ptr},
+    appliances:APPS.map(function(a){return {role:a.role,vcpu:a.vcpu,ramGb:a.ram,diskGb:a.disk,count:a.count};}),
+    validation:(function(){var r=validate(),o={pass:0,warn:0,fail:0};r.forEach(function(x){o[x.s]++;});return o;})()
+  },null,2);
+}
+function planSummary(){
+  var p=S.plan,c=capacity(),r=validate(),f=0,w=0;
+  r.forEach(function(x){if(x.s==='fail')f++;if(x.s==='warn')w++;});
+  var rows=[['Pathway','Greenfield management domain'],['Site / domain',p.site+' / '+p.domain],
+   ['Principal storage',p.storage],['Hosts',p.hosts+' × '+p.cores+' cores / '+p.ram+' GB'],
+   ['vSAN usable',c.isVsan?c.usable.toFixed(1)+' TB':'array-provided'],['Role networks',roleNets().length],
+   ['DNS records',dnsRecords().recs.length+(p.ptr?' + PTR':' (no PTR)')],['Validation',f+' fail · '+w+' warn']];
+  $('#planSummary').innerHTML=rows.map(function(x){return '<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line)"><span style="color:var(--mute)">'+esc(x[0])+'</span><b class="mono" style="color:var(--navy)">'+esc(String(x[1]))+'</b></div>';}).join('');
+}
+function runbookMd(){
+  var o='# VCF 5.2.1 management-domain bring-up runbook\n\nSite: '+S.plan.site+' · Domain: '+S.plan.domain+'\nGenerated: '+new Date().toISOString()+'\n\n';
+  o+='> Planning aid. Verify all version-specific values against the official 5.2.1 release notes and BOM.\n\n';
+  PHASES.forEach(function(ph,i){
+    o+='## Phase '+(i+1)+' — '+ph.title+' ('+ph.dur+')\n\n'+ph.desc+'\n\n';
+    ph.steps.forEach(function(s,j){o+='- [ ] **'+s.t+'** — '+s.d.replace(/<[^>]+>/g,'')+'\n';});
+    o+='\n';
+  });
+  o+='## Pre-flight report\n\n```\n'+validReport()+'```\n';
+  return o;
+}
+
+/* ---------- planner bindings ---------- */
+function fillRange(el){if(!el||el.type!=='range')return;var mn=+el.min,mx=+el.max;el.style.setProperty('--p',((+el.value-mn)/(mx-mn)*100)+'%');}
+function syncPlanInputs(){
+  $$('[data-k]').forEach(function(el){
+    var k=el.getAttribute('data-k');
+    if(el.classList.contains('sw')){el.setAttribute('aria-checked',String(!!S.plan[k]));return;}
+    if(k in S.plan){el.value=S.plan[k];fillRange(el);}
+  });
+  $('#oHosts').textContent=S.plan.hosts;$('#oSlack').textContent=S.plan.slack+'%';
+  $('#pExtra').value=S.extra||'';
+}
+function renderPlan(){renderNet();renderCap();renderDns();renderValid();$('#jsonOut').textContent=specJson();planSummary();drawCharts();save();}
+safe(function(){
+  $('#planTabs').addEventListener('click',function(e){var b=e.target.closest('.tab');if(!b)return;
+    var p=b.getAttribute('data-p');$$('.tab').forEach(function(x){x.classList.toggle('on',x===b);});
+    $$('.pane').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-pane')===p);});Sound.tick();});
+  document.addEventListener('input',function(e){
+    var el=e.target.closest('[data-k]');if(!el||el.classList.contains('sw'))return;
+    var k=el.getAttribute('data-k');
+    S.plan[k]=(el.type==='range')?+el.value:el.value;
+    fillRange(el);
+    $('#oHosts').textContent=S.plan.hosts;$('#oSlack').textContent=S.plan.slack+'%';
+    renderPlan();
+  });
+  document.addEventListener('change',function(e){var el=e.target.closest('select[data-k]');if(el){S.plan[el.getAttribute('data-k')]=el.value;renderPlan();}});
+  document.addEventListener('click',function(e){
+    var sw=e.target.closest('.sw[data-k]');
+    if(sw){var k=sw.getAttribute('data-k');S.plan[k]=!S.plan[k];sw.setAttribute('aria-checked',String(S.plan[k]));Sound.tick();renderPlan();}
+  });
+  $('#pExtra').addEventListener('input',function(){S.extra=this.value;renderValid();save();});
+  $('#runValid').addEventListener('click',function(){renderValid();Sound.ok();toast('Validation re-run','Report refreshed from the current plan.','ok');});
+  $('#planReset').addEventListener('click',function(){
+    var snap=copyObj(S.plan);S.plan=copyObj(DEFPLAN);syncPlanInputs();renderPlan();Sound.click();
+    toast('Plan reset','Defaults restored.','info',function(){S.plan=snap;syncPlanInputs();renderPlan();});
+  });
+  $('#planExport').addEventListener('click',function(){download('vcf-5.2.1-deployment-spec.json',specJson(),'application/json');});
+  $('#dlJson').addEventListener('click',function(){download('vcf-5.2.1-deployment-spec.json',specJson(),'application/json');});
+  $('#dlCsv').addEventListener('click',function(){download('vcf-network-plan.csv',netCsv(),'text/csv');});
+  $('#dlDns').addEventListener('click',function(){download('vcf-dns-zones.txt',dnsText());});
+  $('#dlMd').addEventListener('click',function(){download('vcf-5.2.1-runbook.md',runbookMd(),'text/markdown');});
+  $('#ctaExport').addEventListener('click',function(){
+    download('vcf-5.2.1-deployment-spec.json',specJson(),'application/json');
+    setTimeout(function(){download('vcf-network-plan.csv',netCsv(),'text/csv');},400);
+    setTimeout(function(){download('vcf-dns-zones.txt',dnsText());},800);
+    setTimeout(function(){download('vcf-5.2.1-runbook.md',runbookMd(),'text/markdown');},1200);
+  });
+  $('#dnsSeed').addEventListener('click',function(){
+    var snap=copyObj(S.inv),d=dnsRecords(),added=0;
+    d.recs.forEach(function(r){
+      var exists=false;S.inv.forEach(function(x){if(x.name===r[0])exists=true;});
+      if(!exists){S.inv.push({id:uid('r'),name:r[0],kind:r[2].indexOf('ESXi')===0?'host':(r[2].indexOf('Edge')>-1||r[2].indexOf('VIP')>-1?'network':'appliance'),
+        role:r[2],fqdn:r[0]+'.'+S.plan.domain,ip:r[1],vcpu:0,ram:0,disk:0,vlan:S.plan.vlanMgmt,status:'planned',notes:'Generated from the DNS planner.',createdAt:Date.now()});added++;}
+    });
+    renderInv();buildTopo();Sound.ok();
+    toast(added+' records added','DNS planner pushed into inventory.','ok',function(){S.inv=snap;renderInv();buildTopo();});
+  });
+  $$('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
+    var id=b.getAttribute('data-copy');
+    if(id==='netTable')copyText(netCsv(),'Network CSV copied');
+    else if(id==='appTable')copyText(appCsv(),'Appliance CSV copied');
+    else if(id==='validReport')copyText(validReport(),'Validation report copied');
+    else {var el=$('#'+id);if(el)copyText(el.textContent,'Copied to clipboard');}
+  });});
+},'planner');
+
+/* ---------- inventory ---------- */
+function visibleInv(){
+  var l=S.inv.slice(),f=S.filter;
+  if(f.kind!=='all')l=l.filter(function(r){return r.kind===f.kind;});
+  if(f.status!=='all')l=l.filter(function(r){return r.status===f.status;});
+  if(f.q){var q=f.q.toLowerCase();l=l.filter(function(r){return (r.name+' '+r.role+' '+r.fqdn+' '+r.ip+' '+r.kind+' '+(r.notes||'')+' '+r.vlan).toLowerCase().indexOf(q)>-1;});}
+  if(S.sort==='name')l.sort(function(a,b){return a.name.localeCompare(b.name);});
+  if(S.sort==='ip')l.sort(function(a,b){return (ip2int(a.ip)||0)-(ip2int(b.ip)||0);});
+  if(S.sort==='vcpu')l.sort(function(a,b){return (b.vcpu||0)-(a.vcpu||0);});
+  if(S.sort==='kind')l.sort(function(a,b){return a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name);});
+  return l;
+}
+function renderViews(){
+  $('#invViews').innerHTML=S.views.map(function(v){return '<button class="view'+(v.id===S.view?' on':'')+'" data-v="'+v.id+'">'+esc(v.name)+(v.sys?'':'<span class="x" data-del="'+v.id+'">×</span>')+'</button>';}).join('')+'<button class="view" id="saveView" style="border-style:dashed">+ Save view</button>';
+}
+function renderInv(){
+  var l=visibleInv();
+  $('#invEmpty').hidden=l.length>0;
+  $('#invRows').innerHTML=l.map(function(r){
+    var on=!!S.sel[r.id];
+    var led=r.status==='deployed'?'':r.status==='validated'?'i':r.status==='blocked'?'e':'o';
+    var shape=r.kind==='host'?(r.vcpu+' cores · '+r.ram+' GB'):(r.vcpu?(r.vcpu+' vCPU · '+r.ram+' GB · '+r.disk+' GB'):'—');
+    return '<tr data-id="'+r.id+'" class="'+(on?'sel':'')+'" draggable="'+(S.sort==='manual')+'">'+
+     '<td><button class="cbx'+(on?' on':'')+'" data-sel="'+r.id+'" aria-label="Select">'+svg('check',10)+'</button></td>'+
+     '<td><div class="rn"><span class="grip" title="Drag to reorder">⠿</span><span class="ti2 k-'+r.kind+'">'+svg(r.kind,13)+'</span>'+
+     '<span style="min-width:0"><span class="nm">'+esc(r.name)+'</span><span class="mt">'+esc(r.role)+' · VLAN '+esc(String(r.vlan))+'</span></span></div></td>'+
+     '<td class="hs mono" style="font-size:11px;color:var(--mute)">'+esc(r.fqdn)+'</td>'+
+     '<td class="hs mono" style="font-size:11.5px">'+esc(r.ip)+'</td>'+
+     '<td class="hs mono" style="font-size:11px;color:var(--mute)">'+esc(shape)+'</td>'+
+     '<td><span class="st"><span class="led '+led+'"></span>'+esc(r.status)+'</span></td></tr>';
+  }).join('');
+  var dep=0,blk=0;S.inv.forEach(function(r){if(r.status==='deployed')dep++;if(r.status==='blocked')blk++;});
+  $('#invCount').textContent=l.length+' of '+S.inv.length+' records';
+  $('#invFoot').textContent=dep+' deployed · '+blk+' blocked';
+  $('#invBulk').classList.toggle('on',S.selN>0);
+  $('#bulkN').textContent=S.selN+' selected';
+  var all=l.length>0;l.forEach(function(r){if(!S.sel[r.id])all=false;});
+  $('#selAll').classList.toggle('on',all);
+  save();
+}
+function openDrawer(id){
+  var r=null;S.inv.forEach(function(x){if(x.id===id)r=x;});if(!r)return;
+  S.dId=id;S.dTab='overview';
+  $('#dIco').className='ti2 k-'+r.kind;$('#dIco').innerHTML=svg(r.kind,13);
+  $('#dType').textContent=r.kind.toUpperCase()+' · VLAN '+r.vlan;
+  $('#dName').textContent=r.name;
+  $$('.dtab').forEach(function(t){t.classList.toggle('on',t.getAttribute('data-d')==='overview');});
+  renderDrawer();$('#drawer').classList.add('on');$('#scrim').classList.add('on');document.body.classList.add('lock');
+  Sound.open();setTimeout(function(){$('#dClose').focus();},80);
+}
+function closeDrawer(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');document.body.classList.remove('lock');S.dId=null;}
+function renderDrawer(){
+  var r=null;S.inv.forEach(function(x){if(x.id===S.dId)r=x;});if(!r)return;
+  var body=$('#dBody'),foot=$('#dFoot');
+  if(S.dTab==='overview'){
+    var cells=[['Role',r.role],['Status',r.status],['FQDN',r.fqdn],['IP',r.ip],['VLAN',r.vlan],
+      ['Shape',r.vcpu?(r.vcpu+' vCPU · '+r.ram+' GB RAM · '+r.disk+' GB'):'—'],
+      ['Created',new Date(r.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})],['Kind',r.kind]];
+    body.innerHTML='<div class="ds">'+cells.map(function(x){return '<div class="c"><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(String(x[1]))+'</div></div>';}).join('')+'</div>'+
+     '<div class="dsec">Notes</div><p style="font-size:13px;color:var(--ink2)">'+esc(r.notes||'No notes recorded.')+'</p>'+
+     '<div class="dsec">Reachability checks</div><pre class="code" style="border-radius:9px;max-height:170px">'+
+     esc('# forward + reverse must both resolve\nnslookup '+r.fqdn+'\nnslookup '+r.ip+'\n\n# host reachability\nping '+r.ip+'\nssh root@'+r.fqdn+'\n\n# jumbo path (vSAN / TEP)\nvmkping -I vmk1 -s 8972 -d '+r.ip)+'</pre>';
+  } else if(S.dTab==='edit'){
+    body.innerHTML='<div class="dsec">Edit record</div>'+
+     '<div class="field"><label>Name</label><input class="inp" id="eName" value="'+esc(r.name)+'"></div>'+
+     '<div class="field" style="margin-top:10px"><label>Role</label><input class="inp" id="eRole" value="'+esc(r.role)+'"></div>'+
+     '<div class="r2" style="margin-top:10px"><div class="field"><label>FQDN</label><input class="inp" id="eFqdn" value="'+esc(r.fqdn)+'"></div>'+
+     '<div class="field"><label>IP</label><input class="inp" id="eIp" value="'+esc(r.ip)+'"></div></div>'+
+     '<div class="r3" style="margin-top:10px"><div class="field"><label>vCPU</label><input class="inp" id="eVcpu" value="'+r.vcpu+'"></div>'+
+     '<div class="field"><label>RAM GB</label><input class="inp" id="eRam" value="'+r.ram+'"></div>'+
+     '<div class="field"><label>Disk GB</label><input class="inp" id="eDisk" value="'+r.disk+'"></div></div>'+
+     '<div class="r2" style="margin-top:10px"><div class="field"><label>VLAN</label><input class="inp" id="eVlan" value="'+esc(String(r.vlan))+'"></div>'+
+     '<div class="field"><label>Status</label><select class="inp" id="eStatus"><option>planned</option><option>validated</option><option>deployed</option><option>blocked</option></select></div></div>'+
+     '<div class="field" style="margin-top:10px"><label>Notes</label><textarea class="inp" id="eNotes" rows="4">'+esc(r.notes||'')+'</textarea></div>'+
+     '<button class="btn pri sm" id="eSave" style="margin-top:13px">Apply changes</button>';
+    $('#eStatus').value=r.status;
+    $('#eSave').addEventListener('click',function(){
+      var nm=$('#eName').value.trim(),ip=$('#eIp').value.trim();
+      if(nm.length<2){Sound.err();toast('Name too short','Use at least 2 characters.','err');return;}
+      if(ip!=='—'&&ip2int(ip)===null){Sound.err();toast('Invalid IP','"'+ip+'" is not a valid IPv4 address.','err');return;}
+      var snap=copyObj(S.inv);
+      r.name=nm;r.role=$('#eRole').value.trim()||r.role;r.fqdn=$('#eFqdn').value.trim();r.ip=ip;
+      r.vcpu=parseInt($('#eVcpu').value,10)||0;r.ram=parseInt($('#eRam').value,10)||0;r.disk=parseInt($('#eDisk').value,10)||0;
+      r.vlan=$('#eVlan').value;r.status=$('#eStatus').value;r.notes=$('#eNotes').value;
+      $('#dName').textContent=r.name;renderInv();buildTopo();renderDrawer();Sound.ok();
+      toast('Record updated',r.name,'ok',function(){S.inv=snap;renderInv();buildTopo();renderDrawer();});
+    });
+  } else {
+    var txt=JSON.stringify(r,null,2);
+    body.innerHTML='<div class="dsec">Record JSON</div><pre class="code" style="border-radius:9px;max-height:420px">'+esc(txt)+'</pre><button class="btn sm" id="dCopy" style="margin-top:12px">'+svg('copy',13)+' Copy JSON</button>';
+    $('#dCopy').addEventListener('click',function(){copyText(txt,'Record JSON copied');});
+  }
+  foot.innerHTML='<button class="btn sm" id="dCycle">Cycle status</button><button class="btn sm" id="dClone">Clone</button><button class="btn sm dgr" id="dDel" style="margin-left:auto">Delete</button>';
+  $('#dCycle').addEventListener('click',function(){
+    var order=['planned','validated','deployed','blocked'],i=order.indexOf(r.status),snap=copyObj(S.inv);
+    r.status=order[(i+1)%order.length];renderInv();renderDrawer();Sound.tick();
+    toast(r.name+' → '+r.status,'Status updated.','ok',function(){S.inv=snap;renderInv();renderDrawer();});
+  });
+  $('#dClone').addEventListener('click',function(){
+    var c=copyObj(r);c.id=uid('r');c.name=r.name+'-copy';c.createdAt=Date.now();c.status='planned';
+    S.inv.unshift(c);renderInv();buildTopo();closeDrawer();Sound.ok();toast('Cloned to '+c.name,'Edit it in the drawer.','ok');
+  });
+  $('#dDel').addEventListener('click',function(){
+    var snap=copyObj(S.inv);S.inv=S.inv.filter(function(x){return x.id!==r.id;});delete S.sel[r.id];S.selN=Object.keys(S.sel).length;
+    closeDrawer();renderInv();buildTopo();Sound.err();
+    toast(r.name+' deleted','Record removed.','info',function(){S.inv=snap;renderInv();buildTopo();toast('Restored',r.name,'ok');});
+  });
+}
+safe(function(){
+  $('#dClose').addEventListener('click',closeDrawer);
+  $('#scrim').addEventListener('click',closeDrawer);
+  $('#dTabs').addEventListener('click',function(e){var b=e.target.closest('.dtab');if(!b)return;
+    S.dTab=b.getAttribute('data-d');$$('.dtab').forEach(function(t){t.classList.toggle('on',t===b);});renderDrawer();Sound.tick();});
+  $('#invQ').addEventListener('input',function(){S.filter.q=this.value;S.view='';renderViews();renderInv();});
+  $('#invKind').addEventListener('change',function(){S.filter.kind=this.value;S.view='';renderViews();renderInv();});
+  $('#invStatus').addEventListener('change',function(){S.filter.status=this.value;S.view='';renderViews();renderInv();});
+  $('#invSort').addEventListener('change',function(){S.sort=this.value;renderInv();Sound.tick();});
+  $('#invViews').addEventListener('click',function(e){
+    var del=e.target.closest('[data-del]');
+    if(del){e.stopPropagation();var id=del.getAttribute('data-del');S.views=S.views.filter(function(v){return v.id!==id;});if(S.view===id)S.view='all';renderViews();save();Sound.tick();return;}
+    if(e.target.closest('#saveView')){
+      var f=S.filter,nm=(f.kind!=='all'?f.kind:'All')+(f.status!=='all'?' · '+f.status:'')+(f.q?' · "'+f.q+'"':'');
+      var v={id:uid('v'),name:nm,kind:f.kind,status:f.status,q:f.q};S.views.push(v);S.view=v.id;renderViews();save();Sound.ok();toast('View saved',nm,'ok');return;}
+    var b=e.target.closest('[data-v]');if(!b)return;
+    var vv=null;S.views.forEach(function(x){if(x.id===b.getAttribute('data-v'))vv=x;});if(!vv)return;
+    S.view=vv.id;S.filter={kind:vv.kind,status:vv.status,q:vv.q||''};
+    $('#invQ').value=S.filter.q;$('#invKind').value=S.filter.kind;$('#invStatus').value=S.filter.status;
+    renderViews();renderInv();Sound.tick();
+  });
+  $('#selAll').addEventListener('click',function(){
+    var l=visibleInv(),all=l.length>0;l.forEach(function(r){if(!S.sel[r.id])all=false;});
+    l.forEach(function(r){if(all)delete S.sel[r.id];else S.sel[r.id]=true;});
+    S.selN=Object.keys(S.sel).length;renderInv();Sound.tick();
+  });
+  $('#invRows').addEventListener('click',function(e){
+    var cb=e.target.closest('[data-sel]');
+    if(cb){e.stopPropagation();var id=cb.getAttribute('data-sel');if(S.sel[id])delete S.sel[id];else S.sel[id]=true;S.selN=Object.keys(S.sel).length;renderInv();Sound.tick();return;}
+    if(e.target.closest('.grip'))return;
+    var tr=e.target.closest('tr[data-id]');if(tr)openDrawer(tr.getAttribute('data-id'));
+  });
+  $('#invBulk').addEventListener('click',function(e){
+    var b=e.target.closest('[data-bulk]');if(!b)return;
+    var a=b.getAttribute('data-bulk'),n=S.selN,snap=copyObj(S.inv);
+    if(a==='clear'){S.sel={};S.selN=0;renderInv();return;}
+    if(a==='delete'){
+      S.inv=S.inv.filter(function(r){return !S.sel[r.id];});S.sel={};S.selN=0;renderInv();buildTopo();Sound.err();
+      toast(n+' records deleted','Removed from inventory.','info',function(){S.inv=snap;renderInv();buildTopo();toast('Delete undone','Records restored.','ok');});
+    } else {
+      S.inv.forEach(function(r){if(S.sel[r.id])r.status=a;});renderInv();Sound.ok();
+      toast(n+' records → '+a,'Bulk status applied.','ok',function(){S.inv=snap;renderInv();});
+    }
+  });
+  $('#invAddBtn').addEventListener('click',function(){
+    var n=parseCidr(S.plan.base)||parseCidr('192.168.10.0/24');
+    var used={};S.inv.forEach(function(r){used[r.ip]=1;});
+    var free=null;for(var i=2;i<n.size-1;i++){var cand=int2ip(n.net+i);if(!used[cand]){free=cand;break;}}
+    var r={id:uid('r'),name:'new-record-'+Math.floor(Math.random()*900+100),kind:'appliance',role:'New appliance',
+      fqdn:'new.'+S.plan.domain,ip:free||'—',vcpu:4,ram:16,disk:200,vlan:S.plan.vlanMgmt,status:'planned',
+      notes:'Created in the workbench — edit the details.',createdAt:Date.now()};
+    S.inv.unshift(r);renderInv();buildTopo();Sound.ok();openDrawer(r.id);
+    S.dTab='edit';$$('.dtab').forEach(function(t){t.classList.toggle('on',t.getAttribute('data-d')==='edit');});renderDrawer();
+    toast('Record created','Edit the fields and apply.','ok');
+  });
+  $('#invExport').addEventListener('click',function(){
+    var o='Name,Kind,Role,FQDN,IP,vCPU,RAM GB,Disk GB,VLAN,Status,Notes\n';
+    S.inv.forEach(function(r){o+=[r.name,r.kind,r.role,r.fqdn,r.ip,r.vcpu,r.ram,r.disk,r.vlan,r.status,'"'+String(r.notes||'').replace(/"/g,'""')+'"'].join(',')+'\n';});
+    download('vcf-inventory.csv',o,'text/csv');
+  });
+  var dragId=null;
+  $('#invRows').addEventListener('dragstart',function(e){var tr=e.target.closest('tr');if(!tr||S.sort!=='manual'){e.preventDefault();return;}
+    dragId=tr.getAttribute('data-id');tr.classList.add('dg');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(x){}});
+  $('#invRows').addEventListener('dragover',function(e){e.preventDefault();var tr=e.target.closest('tr');
+    $$('#invRows tr').forEach(function(x){x.classList.remove('dt');});if(tr&&tr.getAttribute('data-id')!==dragId)tr.classList.add('dt');});
+  $('#invRows').addEventListener('drop',function(e){e.preventDefault();var tr=e.target.closest('tr');if(!tr||!dragId)return;
+    var to=tr.getAttribute('data-id');if(to===dragId)return;
+    var fi=-1,ti=-1;S.inv.forEach(function(r,i){if(r.id===dragId)fi=i;if(r.id===to)ti=i;});
+    if(fi<0||ti<0)return;var m=S.inv.splice(fi,1)[0];S.inv.splice(ti,0,m);dragId=null;renderInv();Sound.tick();});
+  $('#invRows').addEventListener('dragend',function(){dragId=null;$$('#invRows tr').forEach(function(x){x.classList.remove('dg','dt');});});
+},'inventory');
+
+/* ---------- components ---------- */
+var COMPS=[
+ ['SDDC Manager','appliance','#00C2D1','The lifecycle authority. Owns workload domains, host commissioning, network pools, credentials, certificates, backups and bundle patching.','4 vCPU · 16 GB · 512 GB (verify BOM)'],
+ ['Cloud Builder','appliance','#2E7BFF','One-time bring-up engine. Validates the deployment workbook, then deploys the management domain. Powered off after success in the 5.2 branch.','4 vCPU · 16 GB · 200 GB'],
+ ['vCenter Server 8.0 U3','appliance','#7A5AF8','Per-domain management plane. Inventory, DRS/HA, DVS, storage policies, SSO and RBAC.','Medium: 8 vCPU · 30 GB'],
+ ['ESXi 8.0 U3','host','#12B76A','The hypervisor. Hardened with lockdown mode, Secure Boot + TPM, restricted VIB acceptance and remote syslog.','Per BCG · 512 GB+ recommended'],
+ ['NSX 4.2.x','network','#DD2590','Network and security data plane. 3 managers + VIP, 2 edges, T0/T1 gateways, distributed firewall and micro-segmentation.','Mgr 6 vCPU/24 GB ×3 · Edge Large ×2'],
+ ['vSAN 8.0 U3','storage','#F79009','Principal storage. OSA uses disk groups; ESA is NVMe-native with no disk groups and a unified pool.','OSA: cache+capacity · ESA: 3+ NVMe'],
+ ['Aria Suite Lifecycle','appliance','#00C2D1','Optional. Deploys and lifecycle-manages the Aria components (Operations, Logs, Automation) alongside the core stack.','4 vCPU · 16 GB'],
+ ['Physical fabric','network','#5B7186','Leaf/spine ToR pair, trunked VLANs, MTU 9000 on storage/overlay, BGP peering with MD5, BPDU Guard on host ports.','25 GbE+ · MTU 9216 on switch']
+];
+safe(function(){
+  $('#comps').innerHTML=COMPS.map(function(c,i){
+    return '<button class="comp" data-comp="'+i+'" style="--cc:'+c[2]+'"><div class="ci">'+svg(c[1],17)+'</div><h4>'+esc(c[0])+'</h4><p>'+esc(c[3])+'</p><div class="sp">'+esc(c[4])+'</div></button>';
+  }).join('');
+  $('#comps').addEventListener('click',function(e){
+    var b=e.target.closest('[data-comp]');if(!b)return;
+    var c=COMPS[+b.getAttribute('data-comp')];Sound.open();
+    toast(c[0],c[4],'info');
+  });
+},'components');
+
+/* ---------- topology ---------- */
+var cv=$('#topoCv'),ctx=cv&&cv.getContext?cv.getContext('2d'):null,hold=$('#chold'),tipEl=$('#tip');
+var W=800,H=520,DPR=1,nodes=[],links=[],pk=[],pan={x:0,y:0},drag=null,hover=null,jit=0,topoVisible=true;
+var PAL={
+ phosphor:{fabric:'#5B7186',edge:'#DD2590',mgmt:'#00C2D1',host:'#12B76A',storage:'#F79009',aria:'#7A5AF8'},
+ cyan:{fabric:'#5FE3EE',edge:'#00C2D1',mgmt:'#009AA8',host:'#5FE3EE',storage:'#00C2D1',aria:'#009AA8'},
+ ember:{fabric:'#F79009',edge:'#F04438',mgmt:'#FFC861',host:'#F79009',storage:'#DD2590',aria:'#FFC861'},
+ ice:{fabric:'#7FB2FF',edge:'#2E7BFF',mgmt:'#5FE3EE',host:'#12B76A',storage:'#7A5AF8',aria:'#2E7BFF'}
+};
+function buildTopo(){
+  if(!ctx)return;
+  var fixed=[
+   {id:'torA',label:'ToR-A',sub:'Physical leaf · BGP AS 65000',kind:'fabric',tier:0},
+   {id:'torB',label:'ToR-B',sub:'Physical leaf · BGP AS 65000',kind:'fabric',tier:0},
+   {id:'e1',label:'edge-01',sub:'NSX Edge Large · T0 uplinks',kind:'edge',tier:1},
+   {id:'e2',label:'edge-02',sub:'NSX Edge Large · T0 uplinks',kind:'edge',tier:1},
+   {id:'nsx',label:'NSX VIP',sub:'3 managers + VIP',kind:'mgmt',tier:2},
+   {id:'vc',label:'vCenter',sub:'Management domain vCenter',kind:'mgmt',tier:2},
+   {id:'sddc',label:'SDDC Mgr',sub:'Lifecycle authority',kind:'mgmt',tier:2},
+   {id:'cb',label:'Cloud Builder',sub:'Bring-up appliance',kind:'mgmt',tier:2},
+   {id:'vsan',label:'vSAN',sub:'Principal datastore',kind:'storage',tier:3}
+  ];
+  var hosts=S.inv.filter(function(r){return r.kind==='host';}).map(function(r){
+    return {id:r.id,label:r.name.length>18?r.name.slice(0,17)+'…':r.name,sub:r.role+' · '+r.ip,kind:'host',tier:4,rec:r};});
+  var extra=S.inv.filter(function(r){return r.kind!=='host'&&r.role.indexOf('Aria')>-1;}).map(function(r){
+    return {id:r.id,label:r.name,sub:r.role,kind:'aria',tier:2,rec:r};});
+  nodes=fixed.concat(extra).concat(hosts);
+  var L=[['torA','torB'],['torA','e1'],['torB','e2'],['torA','e2'],['torB','e1'],
+   ['e1','nsx'],['e2','nsx'],['nsx','vc'],['vc','sddc'],['cb','sddc'],['cb','vc'],['nsx','vsan'],['vc','vsan']];
+  hosts.forEach(function(h){L.push(['vsan',h.id]);L.push(['nsx',h.id]);L.push(['vc',h.id]);});
+  extra.forEach(function(a){L.push(['sddc',a.id]);});
+  var keep=Math.max(8,Math.round(L.length*S.topo.density));
+  links=L.slice(0,keep).map(function(p){return {a:p[0],b:p[1]};});
+  pk=links.map(function(l,i){return {i:i,t:(i*.17)%1,sp:.25+Math.random()*.4};});
+  layoutTopo();
+  $('#hNodes').textContent=nodes.length;$('#hLinks').textContent=links.length;
+  var P=PAL[S.topo.palette];
+  $('#legend').innerHTML=[['fabric','Fabric'],['edge','NSX Edge'],['mgmt','Control plane'],['host','ESXi hosts'],['storage','vSAN'],['aria','Aria']].map(function(x){
+    return '<span><i style="background:'+P[x[0]]+'"></i>'+x[1]+'</span>';}).join('');
+}
+function layoutTopo(){
+  var f=S.topo,cx=W/2,cy=H/2,t=[[],[],[],[],[]];
+  nodes.forEach(function(n){t[n.tier].push(n);});
+  if(f.layout==='layered'){
+    var pad=Math.max(70,W*.08),span=W-pad*2;
+    t.forEach(function(arr,ti){var x=pad+span*(ti/4);
+      arr.forEach(function(n,i){var st=Math.min(56,(H-110)/Math.max(1,arr.length));
+        n.x=x+Math.sin(i*2.1+jit)*9;n.y=cy-(arr.length-1)*st/2+i*st+Math.cos(i*1.7+jit)*5;});});
+  } else if(f.layout==='radial'){
+    var R0=Math.min(W,H)*.36;
+    t.forEach(function(arr,ti){var rr=ti===0?R0*1.1:ti===1?R0*.8:ti===2?R0*.45:ti===3?R0*.15:R0*1.45;
+      arr.forEach(function(n,i){var a=(i/Math.max(1,arr.length))*Math.PI*2+ti*.5+jit*.3;
+        n.x=cx+Math.cos(a)*rr*(W>H?1.25:1);n.y=cy+Math.sin(a)*rr;});});
+  } else {
+    var cols=Math.max(4,Math.ceil(Math.sqrt(nodes.length*1.7))),gx=W/(cols+1),gy=Math.min(74,H/(Math.ceil(nodes.length/cols)+1));
+    nodes.forEach(function(n,i){n.x=gx*(i%cols+1)+Math.sin(i+jit)*7;n.y=gy*(Math.floor(i/cols)+1)+Math.cos(i*1.3+jit)*5;});
+  }
+}
+function resizeTopo(){
+  if(!ctx||!hold)return;
+  var r=hold.getBoundingClientRect();
+  W=Math.max(320,r.width);H=Math.max(360,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);layoutTopo();
+}
+function nodeAt(mx,my){
+  var f=S.topo;
+  for(var i=nodes.length-1;i>=0;i--){var n=nodes[i];
+    var x=(n.x-W/2)*f.zoom+W/2+pan.x,y=(n.y-H/2)*f.zoom+H/2+pan.y,s=(n.tier===4?14:18)*f.scale*f.zoom;
+    if(Math.abs(mx-x)<s+7&&Math.abs(my-y)<s+7)return n;}
+  return null;
+}
+function drawTopo(dt){
+  if(!ctx)return;
+  var f=S.topo,P=PAL[f.palette];
+  ctx.clearRect(0,0,W,H);
+  if(f.grid){
+    ctx.save();ctx.strokeStyle='rgba(0,194,209,.09)';ctx.lineWidth=1;
+    var g=40*f.zoom,ox=pan.x%g,oy=pan.y%g,x,y;
+    for(x=ox;x<W;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(y=oy;y<H;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.restore();
+  }
+  function tx(n){return (n.x-W/2)*f.zoom+W/2+pan.x;}
+  function ty(n){return (n.y-H/2)*f.zoom+H/2+pan.y;}
+  var by={};nodes.forEach(function(n){by[n.id]=n;});
+  ctx.lineCap='round';
+  links.forEach(function(l,i){
+    var a=by[l.a],b=by[l.b];if(!a||!b)return;
+    var x1=tx(a),y1=ty(a),x2=tx(b),y2=ty(b),hot=hover&&(hover.id===a.id||hover.id===b.id),col=P[b.kind]||P.fabric;
+    var mx=(x1+x2)/2,my=(y1+y2)/2-Math.abs(x2-x1)*.06;
+    ctx.save();
+    ctx.strokeStyle=hot?col:'rgba(140,180,205,'+(.2+f.glow*.22)+')';
+    ctx.lineWidth=(hot?2.4:1.15)*f.zoom;
+    if(f.glow>.05&&hot){ctx.shadowColor=col;ctx.shadowBlur=12*f.glow;}
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();ctx.restore();
+    if(f.motion&&f.speed>0){
+      var p=pk[i];if(!p)return;p.t+=dt*p.sp*f.speed*.35;if(p.t>1)p.t-=1;
+      var t=p.t,it=1-t,px=it*it*x1+2*it*t*mx+t*t*x2,py=it*it*y1+2*it*t*my+t*t*y2;
+      ctx.save();ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=9*f.glow+3;
+      ctx.beginPath();ctx.arc(px,py,(hot?3.3:2.3)*f.zoom,0,6.284);ctx.fill();ctx.restore();
+    }
+  });
+  nodes.forEach(function(n){
+    var x=tx(n),y=ty(n),base=(n.tier===4?14:18)*f.scale*f.zoom,col=P[n.kind]||P.fabric;
+    var blocked=n.rec&&n.rec.status==='blocked',hv=hover&&hover.id===n.id;
+    ctx.save();ctx.translate(x,y);
+    if(f.glow>.05){ctx.shadowColor=col;ctx.shadowBlur=(hv?22:11)*f.glow;}
+    ctx.globalAlpha=blocked?.55:1;
+    ctx.fillStyle='#071A2B';ctx.strokeStyle=blocked?'#F04438':col;ctx.lineWidth=(hv?2.8:1.7)*Math.max(.8,f.zoom);
+    ctx.beginPath();var s;
+    if(n.kind==='host'){s=base*.86;ctx.rect(-s,-s*.7,s*2,s*1.4);}
+    else if(n.kind==='storage'){s=base*.8;ctx.ellipse(0,-s*.5,s,s*.34,0,0,6.284);ctx.rect(-s,-s*.5,s*2,s*1.05);ctx.ellipse(0,s*.55,s,s*.34,0,0,6.284);}
+    else if(n.kind==='edge'||n.kind==='fabric'){s=base;for(var i=0;i<6;i++){var a=Math.PI/6+i*Math.PI/3,px=Math.cos(a)*s,py=Math.sin(a)*s;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.closePath();}
+    else if(n.kind==='aria'){ctx.arc(0,0,base*.9,0,6.284);}
+    else{s=base*.88;ctx.rect(-s,-s,s*2,s*2);}
+    ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle=blocked?'#F04438':col;ctx.beginPath();ctx.arc(0,0,base*.22,0,6.284);ctx.fill();
+    if(hv){ctx.globalAlpha=.5;ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,base*1.6,0,6.284);ctx.stroke();}
+    ctx.restore();
+    if(f.labels&&f.zoom>.62){
+      ctx.save();ctx.globalAlpha=blocked?.6:1;ctx.fillStyle=hv?'#fff':'#9FBED2';
+      ctx.font=(hv?'600 ':'')+(10.5*Math.min(1.25,f.zoom))+'px "IBM Plex Mono",monospace';
+      ctx.textAlign='center';ctx.fillText(n.label,x,y+base+15*f.zoom);ctx.restore();
+    }
+  });
+}
+safe(function(){
+  if(!ctx)return;
+  cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId);}catch(x){}
+    drag={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,moved:false};cv.classList.add('grab');});
+  cv.addEventListener('pointermove',function(e){
+    var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+      pan.x=drag.px+dx;pan.y=drag.py+dy;tipEl.classList.remove('on');return;}
+    var n=nodeAt(mx,my);hover=n;
+    if(n){tipEl.innerHTML='<div>'+esc(n.label)+'</div><div class="s">'+esc(n.sub)+'</div>'+(n.rec?'<div class="s" style="margin-top:4px">'+esc(n.rec.status)+' · click to inspect</div>':'');
+      tipEl.style.left=Math.min(W-250,mx+16)+'px';tipEl.style.top=Math.max(8,my-10)+'px';tipEl.classList.add('on');cv.style.cursor='pointer';
+    } else {tipEl.classList.remove('on');cv.style.cursor='grab';}
+  });
+  cv.addEventListener('pointerup',function(e){
+    cv.classList.remove('grab');
+    if(drag&&!drag.moved){var r=cv.getBoundingClientRect(),n=nodeAt(e.clientX-r.left,e.clientY-r.top);
+      if(n&&n.rec)openDrawer(n.rec.id);else if(n){Sound.tick();toast(n.label,n.sub,'info');}}
+    drag=null;});
+  cv.addEventListener('pointerleave',function(){hover=null;tipEl.classList.remove('on');});
+  cv.addEventListener('wheel',function(e){e.preventDefault();
+    S.topo.zoom=clamp(S.topo.zoom*(e.deltaY>0?.92:1.08),.5,2.2);
+    var z=$('#cZoom');z.value=S.topo.zoom;fillRange(z);railOut();save();},{passive:false});
+  $$('.rail [data-c]').forEach(function(el){
+    var k=el.getAttribute('data-c');
+    if(el.classList.contains('sw')){el.setAttribute('aria-checked',String(!!S.topo[k]));
+      el.addEventListener('click',function(){S.topo[k]=!S.topo[k];el.setAttribute('aria-checked',String(S.topo[k]));Sound.tick();save();});}
+    else if(el.type==='range'){el.value=S.topo[k];fillRange(el);
+      el.addEventListener('input',function(){S.topo[k]=+el.value;fillRange(el);railOut();if(k==='density')buildTopo();save();});}
+    else {el.value=S.topo[k];el.addEventListener('change',function(){S.topo[k]=el.value;buildTopo();Sound.tick();save();});}
+  });
+  $('#cReset').addEventListener('click',function(){
+    S.topo={layout:'layered',scale:1,density:.7,speed:1,glow:.65,zoom:1,palette:'phosphor',grid:true,labels:true,motion:!RM};
+    pan={x:0,y:0};jit=0;syncRail();buildTopo();Sound.ok();toast('Map reset','Default layered view restored.','info');save();});
+  $('#cRand').addEventListener('click',function(){
+    jit=Math.random()*6.28;
+    S.topo.layout=['layered','radial','rack'][Math.floor(Math.random()*3)];
+    S.topo.palette=['phosphor','cyan','ember','ice'][Math.floor(Math.random()*4)];
+    S.topo.scale=+(0.8+Math.random()*.8).toFixed(2);S.topo.glow=+(0.3+Math.random()*.7).toFixed(2);
+    syncRail();buildTopo();Sound.ok();toast('Map randomised',S.topo.layout+' · '+S.topo.palette,'info');save();});
+  $('#cExport').addEventListener('click',function(){
+    try{var a=document.createElement('a');a.download='vcf-topology-'+Date.now()+'.png';a.href=cv.toDataURL('image/png');a.click();
+      Sound.ok();toast('Topology exported','PNG saved at the current view.','ok');}
+    catch(e){Sound.err();toast('Export blocked','Browser refused the canvas export.','err');}});
+},'topology');
+function railOut(){var f=S.topo;
+  $('#oScale').textContent=f.scale.toFixed(2)+'×';$('#oDens').textContent=Math.round(f.density*100)+'%';
+  $('#oSpeed').textContent=f.speed.toFixed(1)+'×';$('#oGlow').textContent=Math.round(f.glow*100)+'%';
+  $('#oZoom').textContent=Math.round(f.zoom*100)+'%';$('#hZoom').textContent=Math.round(f.zoom*100)+'%';}
+function syncRail(){$$('.rail [data-c]').forEach(function(el){var k=el.getAttribute('data-c');
+  if(el.classList.contains('sw'))el.setAttribute('aria-checked',String(!!S.topo[k]));else{el.value=S.topo[k];fillRange(el);}});railOut();}
+
+/* ---------- runbook ---------- */
+var PHASES=[
+ {title:'Design & prerequisites',dur:'1–2 weeks',color:'#2E7BFF',desc:'Everything that must exist before Cloud Builder runs. Most bring-up failures are decided here.',steps:[
+  {t:'Validate hardware against the Broadcom Compatibility Guide',d:'Server model, NIC, NVMe devices and firmware must be listed for ESXi 8.0 U3 and your chosen vSAN architecture. ESA is stricter than OSA.'},
+  {t:'Confirm the 5.2.1 BOM and download entitlements',d:'Pull the exact component builds from the release notes. Generate the Broadcom download token used by Cloud Builder.'},
+  {t:'Rack, cable and configure out-of-band management',d:'Dual ToR, redundant power, iDRAC/iLO reachable. Label every port — you will need the mapping during validation.'},
+  {t:'Create all VLANs and trunk them to host ports',d:'Management, vMotion, vSAN, Host TEP, Edge TEP and both Edge uplink VLANs. Set MTU 9216 on the switch, 9000 on the vmkernel.'},
+  {t:'Enable Portfast / BPDU Guard on host-facing ports',d:'Prevents loops and rogue bridges. Prune unnecessary VLANs from host trunks.'},
+  {t:'Create forward AND reverse DNS for every appliance and host',d:'Verify with <code>nslookup &lt;fqdn&gt;</code> and <code>nslookup &lt;ip&gt;</code>. Missing PTR is the single most common bring-up failure.'},
+  {t:'Stand up NTP and confirm reachability',d:'All hosts and appliances must share the same source. Drift beyond a few minutes breaks certificate validation.'},
+  {t:'Prepare licence keys and the deployment workbook',d:'Complete every tab. The workbook is the contract Cloud Builder validates against.'}
+ ]},
+ {title:'Install & prepare ESXi hosts',dur:'2–4 hrs',color:'#12B76A',desc:'Bare-metal hypervisor install and the base configuration Cloud Builder expects.',steps:[
+  {t:'Install ESXi 8.0 U3 on every management host',d:'Use the build from the BOM. Boot from a separate M.2/SATADOM device, not a vSAN data disk.'},
+  {t:'Set a consistent root password convention',d:'Record it in your vault — SDDC Manager will take over credential lifecycle after bring-up.'},
+  {t:'Configure management network, hostname, DNS and NTP',d:'VLAN, IP, gateway, DNS servers and search domain must match the workbook exactly.'},
+  {t:'Enable SSH and the ESXi shell for the bring-up window',d:'Cloud Builder needs host access. Disable both again as part of post-deployment hardening.'},
+  {t:'Regenerate host certificates if the hostname changed',d:'Run <code>/sbin/generate-certificates</code> and reboot so the certificate CN matches the FQDN.'},
+  {t:'Verify disk presentation for vSAN',d:'For ESA confirm NVMe devices are present and unpartitioned. For OSA confirm cache + capacity device layout.'},
+  {t:'Confirm jumbo frames end to end',d:'<code>vmkping -I vmk0 -s 8972 -d &lt;peer&gt;</code> after the vmkernel exists — a single 1500 hop breaks the overlay.'}
+ ]},
+ {title:'Deploy Cloud Builder',dur:'30–45 min',color:'#00C2D1',desc:'The bring-up appliance. In the 5.2 branch it is powered off after a successful deployment.',steps:[
+  {t:'Download the Cloud Builder OVA from the Broadcom portal',d:'Match the 5.2.1 build. Verify the checksum before deploying.'},
+  {t:'Deploy the OVA onto a temporary host or existing vCenter',d:'Attach it to the management port group so it can reach every host and the DNS/NTP servers.'},
+  {t:'Set OVA properties: FQDN, IP, gateway, DNS, NTP, passwords',d:'The FQDN must already resolve forward and reverse before you power on.'},
+  {t:'Power on and wait for full boot',d:'Allow several minutes. Then browse to the Cloud Builder UI over HTTPS.'},
+  {t:'Accept the EULA and sign in',d:'Use the admin credentials set during OVA deployment.'},
+  {t:'Confirm appliance time sync and DNS resolution',d:'Check from the appliance console before uploading the workbook.'}
+ ]},
+ {title:'Workbook upload & validation',dur:'30–90 min',color:'#F79009',desc:'Cloud Builder runs roughly fifty checks. Every FAIL must be cleared before deployment starts.',steps:[
+  {t:'Upload the completed deployment workbook',d:'Cloud Builder parses every tab and reports structural errors first.'},
+  {t:'Review the validation report line by line',d:'Typical classes: DNS forward/reverse, NTP reachability, host SSH, credentials, VLAN/MTU, disk layout, licence keys.'},
+  {t:'Fix DNS and PTR failures',d:'Add the missing records, flush caches, re-validate. Do not proceed on a warning you do not understand.'},
+  {t:'Fix network and MTU failures',d:'Confirm trunk membership and jumbo frames on every hop between hosts and ToR.'},
+  {t:'Fix host and storage failures',d:'Disk count/type, ESA HCL membership, existing partitions, and host reachability.'},
+  {t:'Re-run validation until clean',d:'Export the report and attach it to the change record as evidence.'}
+ ]},
+ {title:'Management domain bring-up',dur:'3–5 hrs',color:'#7A5AF8',desc:'The automated sequence. Watch the log; do not intervene mid-phase.',steps:[
+  {t:'Start the deployment and monitor the task list',d:'Cloud Builder configures hosts, forms the vSAN cluster, then deploys vCenter.'},
+  {t:'vSAN cluster formation and disk claiming',d:'Failures here are almost always disk type, existing partitions or HCL membership.'},
+  {t:'vCenter deployment and host import',d:'vCSA lands on the vSAN datastore; hosts are imported into the datacenter and cluster.'},
+  {t:'NSX Manager cluster deployment and VIP',d:'Three managers form a cluster; the VIP is assigned and vCenter is registered as a compute manager.'},
+  {t:'NSX fabric preparation',d:'Transport zones, uplink profiles, TEP pools; hosts are prepared as transport nodes.'},
+  {t:'NSX Edge deployment and T0/T1 configuration',d:'Two edges form the edge cluster; uplinks and BGP peering are configured toward the ToR pair.'},
+  {t:'SDDC Manager deployment and import',d:'SDDC Manager takes ownership of every component deployed so far.'},
+  {t:'Optional Aria Suite deployment',d:'If licensed, Aria Suite Lifecycle deploys Operations / Logs / Automation after the core stack is green.'}
+ ]},
+ {title:'Post-deployment validation',dur:'30–60 min',color:'#12B76A',desc:'Prove the platform is healthy before you hand it over.',steps:[
+  {t:'SDDC Manager: management domain shows Active',d:'Sign in and confirm every component is listed and healthy.'},
+  {t:'vCenter: all hosts Connected, HA and DRS healthy',d:'No configuration issues, no datastore warnings.'},
+  {t:'NSX: manager cluster STABLE, transport nodes Up',d:'Check the VIP, all three nodes, and host/edge transport node status.'},
+  {t:'BGP: T0 neighbours Established',d:'On the edge CLI run <code>get bgp neighbor</code>. Confirm AS numbers and MD5 match both sides.'},
+  {t:'vSAN: Skyline Health all green',d:'Resolve any disk, network or performance findings before adding workloads.'},
+  {t:'Confirm jumbo frames on vSAN and TEP networks',d:'Large-payload, do-not-fragment pings between hosts and between TEPs.'},
+  {t:'Power off Cloud Builder',d:'In the 5.2 branch it is not needed after a successful bring-up. Retain the workbook and validation report.'}
+ ]},
+ {title:'Harden the platform',dur:'2–4 hrs',color:'#F04438',desc:'Apply the security baseline before production workloads land.',steps:[
+  {t:'Disable SSH and the ESXi shell; set shell timeouts',d:'Set <code>UserVars.ESXiShellTimeOut</code> and <code>ESXiShellInteractiveTimeOut</code> to 300–600 seconds.'},
+  {t:'Enable lockdown mode (Normal)',d:'Use Strict only with a documented and tested break-glass path and exception users.'},
+  {t:'Set VIB acceptance to PartnerCommunity',d:'<code>esxcli software acceptance set --level=PartnerCommunity</code>'},
+  {t:'Forward syslog and confirm NTP everywhere',d:'Point <code>Syslog.global.logHost</code> at your collector; verify events actually arrive.'},
+  {t:'Replace self-signed certificates with CA-signed',d:'vCenter machine SSL, NSX manager/VIP and ESX host certificates. Keep the full chain trusted.'},
+  {t:'Configure SSO password and lockout policy; federate identity with MFA',d:'Keep administrator@vsphere.local as a vaulted break-glass account.'},
+  {t:'Build a default-deny distributed firewall',d:'Explicit allows by security group above a logged Drop rule. Roll out application by application.'},
+  {t:'Enable BGP MD5 and prefix filters',d:'Confirm no internal transit prefixes are advertised to the physical fabric.'}
+ ]},
+ {title:'Configure day-2 operations',dur:'1–2 hrs',color:'#00C2D1',desc:'Make the instance recoverable and maintainable.',steps:[
+  {t:'Configure SDDC Manager backup to SFTP',d:'Separate subfolder, retention count, encryption passphrase vaulted.'},
+  {t:'Configure NSX configuration backup',d:'Own subfolder. Confirm the schedule runs and the file lands.'},
+  {t:'Configure vCenter file-based backup in VAMI',d:'SDDC and NSX backups do not protect the VCSA database — this one is separate and required.'},
+  {t:'Schedule credential rotation',d:'Use SDDC Manager password management; never change component passwords out of band.'},
+  {t:'Enable certificate expiry monitoring',d:'Alert at 90 days. Track intermediate certificates too.'},
+  {t:'Test a restore',d:'An untested backup is not a recovery plan. Restore into an isolated environment and document the result.'},
+  {t:'Download the first lifecycle bundle and run a precheck',d:'Confirm the patch path is clean before you need it in anger.'}
+ ]},
+ {title:'Commission hosts & create workload domains',dur:'2–4 hrs',color:'#DD2590',desc:'Grow beyond the management domain.',steps:[
+  {t:'Install and prepare new ESXi hosts',d:'Same conventions: build, root password, management network, DNS forward/reverse, NTP.'},
+  {t:'Create or select a network pool',d:'Defines vMotion, vSAN and Host TEP addressing for commissioned hosts. Ensure enough free IPs.'},
+  {t:'Commission the hosts in SDDC Manager',d:'Provide FQDN, credentials and network pool. Validation runs; status becomes UNASSIGNED_USEABLE.'},
+  {t:'Create the workload domain',d:'Choose VI or VKS, name the domain, deploy its vCenter, select commissioned hosts.'},
+  {t:'Configure domain storage and NSX',d:'vSAN policy and disk claiming; dedicated NSX for isolation or shared management NSX for cost.'},
+  {t:'Validate the new domain',d:'Status Active, vCenter reachable, vSAN healthy, BGP established for its T0.'},
+  {t:'Hand over with evidence',d:'Attach the validation report, network CSV, DNS zones and restore-test record to the change.'}
+ ]}
+];
+function renderRunbook(){
+  $('#rbNav').innerHTML=PHASES.map(function(p,i){
+    return '<button class="pbtn'+(i===0?' on':'')+'" data-ph="'+i+'"><span class="pn">0'+(i+1)+'</span><span><span class="pt">'+esc(p.title)+'</span><span class="pd">'+esc(p.dur)+'</span></span></button>';
+  }).join('');
+  $('#rbBody').innerHTML=PHASES.map(function(p,i){
+    return '<article class="phase" id="PH'+i+'" style="--pc:'+p.color+'">'+
+     '<div class="phhead"><div><div class="pnum">PHASE 0'+(i+1)+' · '+esc(p.dur)+'</div><h3 style="margin-top:5px">'+esc(p.title)+'</h3></div>'+
+     '<div class="meta"><span class="chip cy">'+p.steps.length+' steps</span><button class="btn xs" data-all="'+i+'">Tick all</button></div></div>'+
+     '<div class="phbody"><p style="font-size:13px;color:var(--mute);margin-bottom:8px">'+esc(p.desc)+'</p>'+
+     p.steps.map(function(s,j){
+       var id='p'+i+'s'+j,on=!!S.checks[id];
+       return '<div class="step'+(on?' done':'')+'" data-sid="'+id+'"><button class="sc'+(on?' on':'')+'" data-check="'+id+'" aria-label="Toggle step">'+svg('check',11)+'</button>'+
+        '<div><div class="stt">'+esc(s.t)+'</div><div class="sdd">'+s.d+'</div></div></div>';
+     }).join('')+'</div></article>';
+  }).join('');
+  updateRbProgress();
+}
+function updateRbProgress(){
+  var total=0,done=0;
+  PHASES.forEach(function(p,i){p.steps.forEach(function(s,j){total++;if(S.checks['p'+i+'s'+j])done++;});});
+  $('#rbBar').style.width=(total?done/total*100:0)+'%';
+  $('#rbPct').textContent=done+' / '+total+' steps';
+  save();
+}
+safe(function(){
+  renderRunbook();
+  $('#rbBody').addEventListener('click',function(e){
+    var cb=e.target.closest('[data-check]');
+    if(cb){var id=cb.getAttribute('data-check');S.checks[id]=!S.checks[id];
+      cb.classList.toggle('on',S.checks[id]);
+      var st=cb.closest('.step');if(st)st.classList.toggle('done',S.checks[id]);
+      Sound.tick();updateRbProgress();return;}
+    var all=e.target.closest('[data-all]');
+    if(all){var i=+all.getAttribute('data-all');PHASES[i].steps.forEach(function(s,j){S.checks['p'+i+'s'+j]=true;});
+      renderRunbook();Sound.ok();toast('Phase '+(i+1)+' ticked','All steps marked complete.','ok');}
+  });
+  $('#rbNav').addEventListener('click',function(e){var b=e.target.closest('[data-ph]');if(!b)return;
+    var el=$('#PH'+b.getAttribute('data-ph'));
+    if(el){window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset-90,behavior:RM?'auto':'smooth'});Sound.tick();}});
+  $('#rbReset').addEventListener('click',function(){
+    var snap=copyObj(S.checks);S.checks={};renderRunbook();Sound.click();
+    toast('Progress reset','All steps unticked.','info',function(){S.checks=snap;renderRunbook();});
+  });
+},'runbook');
+
+/* ---------- bring-up simulator ---------- */
+var SIM={running:false,phase:0,t0:0,timer:null};
+var SIMLINES=[
+ ['in','[cloud-builder] workbook parsed · 9 tabs · 0 structural errors'],
+ ['cy','[validate] DNS forward lookups · 18/18 resolved'],
+ ['cy','[validate] DNS reverse (PTR) lookups · 18/18 resolved'],
+ ['ok','[validate] NTP reachable · drift 0.4s'],
+ ['cy','[validate] host SSH reachable · 4/4 hosts'],
+ ['cy','[validate] VLAN trunk membership verified'],
+ ['ok','[validate] MTU 9000 end-to-end on vSAN + TEP'],
+ ['wa','[validate] licence mode: evaluation (60 days)'],
+ ['ok','[validate] 50/50 checks passed · bring-up authorised'],
+ ['in','[hosts] configuring hostname, DNS, NTP on 4 hosts'],
+ ['in','[hosts] creating vmkernels: vMotion, vSAN, Host TEP'],
+ ['cy','[vsan] claiming NVMe devices · ESA architecture'],
+ ['ok','[vsan] cluster formed · vsanDatastore online'],
+ ['in','[vcenter] deploying VCSA on vsanDatastore'],
+ ['ok','[vcenter] VCSA online · hosts imported into cluster'],
+ ['in','[nsx] deploying 3 manager nodes · forming cluster'],
+ ['ok','[nsx] cluster STABLE · VIP assigned'],
+ ['in','[nsx] preparing hosts as transport nodes'],
+ ['cy','[nsx] transport zones + uplink profiles applied'],
+ ['in','[nsx] deploying 2 Edge nodes · edge cluster formed'],
+ ['cy','[nsx] T0 uplinks configured · BGP AS 65001 ↔ 65000'],
+ ['ok','[nsx] BGP neighbours Established (2/2)'],
+ ['in','[sddc] deploying SDDC Manager · importing components'],
+ ['ok','[sddc] management domain ACTIVE'],
+ ['ok','[health] vSAN Skyline Health · all green'],
+ ['ok','[done] bring-up complete · SDDC Manager ready']
+];
+function logLine(kind,text){
+  var el=$('#log');if(!el)return;
+  var d=document.createElement('div');
+  var ts=new Date().toLocaleTimeString('en-IN',{hour12:false});
+  d.innerHTML='<span class="ts">'+ts+'</span> <span class="'+kind+'">'+esc(text)+'</span>';
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+  while(el.children.length>140)el.removeChild(el.firstChild);
+}
+function renderPhases(){
+  var el=$('#phases');if(!el)return;
+  el.innerHTML=PHASES.map(function(p,i){
+    var cls=SIM.running?(i<SIM.phase?'done':i===SIM.phase?'act':''):(SIM.phase>=PHASES.length?'done':'');
+    return '<i class="'+cls+'" title="'+esc(p.title)+'"></i>';}).join('');
+}
+function startSim(){
+  if(SIM.running){stopSim();return;}
+  SIM.running=true;SIM.phase=0;SIM.t0=Date.now();
+  $('#log').innerHTML='';
+  var v=validate(),f=0;v.forEach(function(x){if(x.s==='fail')f++;});
+  logLine('cy','[workbench] simulation started · planning aid, not a live deployment');
+  if(f)logLine('er','[workbench] '+f+' pre-flight FAIL items in the current plan — real bring-up would be blocked');
+  else logLine('ok','[workbench] current plan has no blocking pre-flight failures');
+  Sound.click();renderPhases();
+  $('#simBtn').textContent='■ Stop simulation';$('#rbSim').textContent='■ Stop simulation';
+  var i=0;
+  SIM.timer=setInterval(function(){
+    if(i>=SIMLINES.length){stopSim(true);return;}
+    var ln=SIMLINES[i++];logLine(ln[0],ln[1]);
+    $('#fVal').innerHTML=Math.min(50,Math.round(i/SIMLINES.length*50))+'<small>/50</small>';
+    var ph=Math.min(PHASES.length-1,Math.floor(i/SIMLINES.length*PHASES.length));
+    if(ph!==SIM.phase){SIM.phase=ph;renderPhases();$('#fPhase').textContent=PHASES[ph].title.split(' ')[0];}
+    var el=Math.floor((Date.now()-SIM.t0)/1000);
+    $('#fTime').textContent=('0'+Math.floor(el/60)).slice(-2)+':'+('0'+el%60).slice(-2);
+    if(ln[0]==='ok')Sound.tone(880,.05,'sine',.3);
+  },RM?60:520);
+}
+function stopSim(complete){
+  if(SIM.timer)clearInterval(SIM.timer);SIM.timer=null;SIM.running=false;
+  $('#simBtn').textContent='▶ Simulate bring-up';$('#rbSim').textContent='▶ Simulate bring-up';
+  if(complete){SIM.phase=PHASES.length;renderPhases();$('#fPhase').textContent='Complete';
+    logLine('ok','[workbench] simulation complete · export the runbook for your change record');
+    Sound.ok();toast('Simulation complete','Open the runbook to work the real steps.','ok');}
+  else {renderPhases();logLine('wa','[workbench] simulation stopped');}
+}
+safe(function(){
+  $('#simBtn').addEventListener('click',startSim);
+  $('#rbSim').addEventListener('click',function(){startSim();
+    if(SIM.running)window.scrollTo({top:0,behavior:RM?'auto':'smooth'});});
+  renderPhases();
+  logLine('cy','[workbench] ready · press “Simulate bring-up” to stream the phase log');
+  logLine('in','[workbench] planner, inventory and runbook are live — everything is editable');
+  setInterval(function(){var c=$('#clock');if(c)c.textContent=new Date().toLocaleTimeString('en-IN',{hour12:false})+' UTC';},1000);
+},'sim');
+
+/* ---------- charts ---------- */
+var CH=['#00C2D1','#2E7BFF','#12B76A','#F79009','#DD2590','#7A5AF8','#F04438','#5B7186'];
+function fitC(c,cx,h){var r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.max(80,r.width);
+  c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.height=h+'px';cx.setTransform(d,0,0,d,0,0);return {w:w,h:h};}
+function barsH(c,items,h){
+  var cx=c.getContext('2d');if(!cx)return;var s=fitC(c,cx,h),w=s.w;
+  cx.clearRect(0,0,w,h);
+  var max=0;items.forEach(function(i){if(i.v>max)max=i.v;});if(max<=0)max=1;
+  var padL=104,padR=54,rowH=Math.min(28,(h-16)/items.length),gap=6;
+  items.forEach(function(it,i){
+    var y=8+i*rowH,bw=(w-padL-padR)*(it.v/max);
+    cx.fillStyle='#EDF3F8';cx.fillRect(padL,y+rowH*.22,w-padL-padR,rowH*.5);
+    var g=cx.createLinearGradient(padL,0,padL+bw,0);g.addColorStop(0,it.c);g.addColorStop(1,it.c+'AA');
+    cx.fillStyle=g;cx.fillRect(padL,y+rowH*.22,Math.max(2,bw),rowH*.5);
+    if(it.hatch){cx.save();cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.4;
+      for(var x=padL;x<padL+bw;x+=7){cx.beginPath();cx.moveTo(x,y+rowH*.72);cx.lineTo(x+5,y+rowH*.22);cx.stroke();}cx.restore();}
+    cx.fillStyle='#26404F';cx.font='500 10.5px "IBM Plex Mono",monospace';cx.textAlign='right';cx.textBaseline='middle';
+    cx.fillText(it.k.length>15?it.k.slice(0,14)+'…':it.k,padL-8,y+rowH*.47);
+    cx.fillStyle=it.c;cx.textAlign='left';cx.font='600 10.5px "IBM Plex Mono",monospace';
+    cx.fillText(it.label,padL+Math.max(2,bw)+7,y+rowH*.47);
+  });
+}
+function legend(el,items){$(el).innerHTML=items.map(function(i){return '<span><i style="background:'+i.c+'"></i>'+esc(i.k)+'</span>';}).join('');}
+function drawCharts(){
+  var c=capacity();
+  if(c.isVsan){
+    var cap=[{k:'Raw',v:c.raw,c:CH[0],label:c.raw.toFixed(1)+' TB'},
+      {k:'After policy',v:c.afterPolicy,c:CH[1],label:c.afterPolicy.toFixed(1)+' TB'},
+      {k:'Slack reserve',v:c.afterPolicy-c.usable,c:CH[3],hatch:true,label:(c.afterPolicy-c.usable).toFixed(1)+' TB'},
+      {k:'Usable',v:c.usable,c:CH[2],label:c.usable.toFixed(1)+' TB'},
+      {k:'Appliance need',v:c.appDisk/1000,c:CH[4],label:(c.appDisk/1000).toFixed(2)+' TB'}];
+    barsH($('#capChart'),cap,210);legend('#capLegend',cap);
+  } else {
+    var ext=[{k:'Appliance need',v:c.appDisk/1000,c:CH[4],label:(c.appDisk/1000).toFixed(2)+' TB'},
+      {k:'Array capacity',v:0,c:CH[7],label:'array-provided'}];
+    barsH($('#capChart'),ext,210);legend('#capLegend',ext);
+  }
+  var apps=APPS.map(function(a,i){return {k:a.role.replace(/\s*\(.*\)/,''),v:a.ram*a.count,c:CH[i%CH.length],label:(a.ram*a.count)+' GB'};});
+  barsH($('#appChart'),apps,210);legend('#appLegend',apps);
+  var tl=[{k:'Design & prep',v:120,c:CH[7],label:'planning'},{k:'ESXi install',v:180,c:CH[2],label:'2–4 h'},
+    {k:'Cloud Builder',v:40,c:CH[0],label:'30–45 m'},{k:'Validation',v:60,c:CH[3],label:'30–90 m'},
+    {k:'Bring-up',v:240,c:CH[5],label:'3–5 h'},{k:'Post-validate',v:45,c:CH[1],label:'30–60 m'},
+    {k:'Hardening',v:180,c:CH[6],label:'2–4 h'},{k:'Day-2 setup',v:90,c:CH[4],label:'1–2 h'}];
+  barsH($('#timeChart'),tl,210);legend('#timeLegend',tl);
+  var fl=[{k:'Your hosts',v:c.hosts,c:CH[0],label:c.hosts+''},
+    {k:'FTT-1 RAID-1',v:3,c:CH[2],label:'3 min'},{k:'FTT-1 RAID-5',v:4,c:CH[1],label:'4 min'},
+    {k:'FTT-2 RAID-1',v:5,c:CH[3],label:'5 min'},{k:'FTT-2 RAID-6',v:6,c:CH[4],label:'6 min'},
+    {k:'Mgmt convention',v:4,c:CH[5],hatch:true,label:'4 typical'}];
+  barsH($('#floorChart'),fl,210);legend('#floorLegend',fl);
+}
+
+/* ---------- day-2 ---------- */
+var PATCH=[['1','SDDC Manager','Lifecycle authority updates first'],['2','vCenter Server','Brief UI gap; running VMs unaffected'],
+ ['3','NSX Managers','Rolling, one node at a time'],['4','NSX Edges','Brief BGP reconvergence'],
+ ['5','ESXi hosts','Evacuate → patch → reboot → readmit'],['6','vSAN','Usually bundled with the host update'],
+ ['7','Aria components','Via Aria Suite Lifecycle, if deployed']];
+var CREDS=[['Password rotation','SDDC Manager → Security → Password Management. Rotate ESX root, vCenter, NSX and SDDC accounts on a schedule; never change them out of band.'],
+ ['Certificate lifecycle','Replace self-signed certificates for vCenter machine SSL, NSX manager/VIP and ESX hosts. Alert at 90 days; track intermediate certificates.'],
+ ['Identity & RBAC','Federate vCenter SSO to your IdP with MFA. Keep administrator@vsphere.local vaulted as break-glass. Granular roles, no shared admins.'],
+ ['Audit & drift','Remote syslog from every component, common NTP, and host profiles to pull configuration back to the hardened baseline.']];
+var WLD=[['Network pool','Defines vMotion, vSAN and Host TEP addressing for commissioned hosts. Check free IPs before commissioning.'],
+ ['Commission a host','SDDC Manager → Inventory → Hosts → Commission. Provide FQDN, credentials and pool; validation runs; status becomes UNASSIGNED_USEABLE.'],
+ ['Create workload domain','Choose VI or VKS, name it, deploy its vCenter, select commissioned hosts, configure storage and NSX.'],
+ ['Expand a cluster','Workload Domain → Clusters → Add Hosts. vSAN rebalances automatically; keep capacity below 80%.']];
+safe(function(){
+  $('#patchOrder').innerHTML=PATCH.map(function(p,i){
+    return '<div style="display:grid;grid-template-columns:30px 1fr;gap:11px;align-items:start;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper2)">'+
+     '<div style="width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:'+CH[i%CH.length]+';color:#fff;font-family:var(--mono);font-size:11px;font-weight:600">'+p[0]+'</div>'+
+     '<div><div style="font-size:13.2px;font-weight:600">'+esc(p[1])+'</div><div style="font-size:11.8px;color:var(--mute)">'+esc(p[2])+'</div></div></div>';
+  }).join('');
+  $('#credList').innerHTML=CREDS.map(function(c,i){
+    return '<div style="display:flex;gap:11px;align-items:flex-start"><div style="width:28px;height:28px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;background:'+CH[i%CH.length]+'1F;color:'+CH[i%CH.length]+';border:1px solid '+CH[i%CH.length]+'44">'+svg('shield',14)+'</div>'+
+     '<div><div style="font-size:13.2px;font-weight:600">'+esc(c[0])+'</div><div style="font-size:12.2px;color:var(--mute);margin-top:2px">'+esc(c[1])+'</div></div></div>';
+  }).join('');
+  $('#wldList').innerHTML=WLD.map(function(c,i){
+    return '<div style="display:flex;gap:11px;align-items:flex-start"><div style="width:28px;height:28px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;background:'+CH[(i+2)%CH.length]+'1F;color:'+CH[(i+2)%CH.length]+';border:1px solid '+CH[(i+2)%CH.length]+'44">'+svg('host',14)+'</div>'+
+     '<div><div style="font-size:13.2px;font-weight:600">'+esc(c[0])+'</div><div style="font-size:12.2px;color:var(--mute);margin-top:2px">'+esc(c[1])+'</div></div></div>';
+  }).join('');
+},'day2');
+
+/* ---------- troubleshooting ---------- */
+var TROUBLE=[
+ ['DNS','Bring-up validation fails on DNS','Cloud Builder cannot resolve a host or appliance, or the reverse lookup fails.','Add both A and PTR records for every appliance and host, then re-validate.','nslookup <fqdn>\nnslookup <ip>\n# both must return the correct answer'],
+ ['DNS','Certificate CN does not match host FQDN','The ESX host certificate was issued for an old hostname.','Regenerate host certificates and reboot so the CN matches the current FQDN.','/sbin/generate-certificates\nreboot'],
+ ['Network','NSX transport node shows Not Ready','Overlay traffic cannot pass — usually MTU or a missing VIB.','Verify MTU 9000 end to end on the TEP VLAN and confirm NSX VIBs are installed.','esxcli software vib list | grep nsx\n/etc/init.d/nsx-mpa status\nvmkping -I vmk1 -s 8972 -d <peer-TEP>'],
+ ['Network','vSAN or vMotion traffic fails intermittently','A single hop is still at MTU 1500 while the endpoints use 9000.','Set MTU 9216 on the switch and 9000 on the vmkernel; test with do-not-fragment pings.','vmkping -I vmk<N> -s 8972 -d <peer-ip>'],
+ ['Network','BGP neighbour never reaches Established','AS mismatch, MD5 mismatch, or TCP 179 blocked between edge and router.','Match AS numbers and MD5 secret on both sides; allow TCP 179 on the uplink path.','get bgp neighbor\nget bgp neighbor <ToR-IP> advertised-routes'],
+ ['Network','Internal transit prefixes leak to the physical fabric','Route redistribution is advertising NSX internal transit subnets.','Remove the offending redistribution source or apply a prefix-list filter, then re-check advertised routes.','get bgp neighbor <ToR-IP> advertised-routes\n# must not contain 169.254.0.0/16 or 100.64.0.0/10'],
+ ['Storage','vSAN ESA will not claim disks','Devices are not NVMe, not on the ESA HCL, or carry existing partitions.','Confirm NVMe type and HCL membership; clear stale partitions. For OSA reuse, switch architecture.','esxcli storage core device list\nesxcli vsan storage list'],
+ ['Storage','vSAN datastore goes read-only','Capacity has crossed the safe threshold.','Reduce consumption or add capacity. Alert at 70% and never operate past 80%.','# vCenter → vSAN → Capacity\n# Skyline Health → capacity findings'],
+ ['Storage','vSAN health shows a resync storm after host maintenance','Host evacuation and rebalance are competing with production IO.','Let resync complete before further maintenance; keep slack space available.','# vCenter → vSAN → Resyncing Objects'],
+ ['Lifecycle','Bundle precheck fails','A component is unhealthy or a dependency is out of order.','Read the precheck report, clear every CRITICAL item, confirm vSAN health and host connectivity.','# SDDC Manager → Workload Domain → Precheck'],
+ ['Lifecycle','Add-host validation fails with an internal error','Inventory data for the host is incomplete or the query service is failing.','Check the host NIC column in inventory and look for recurring inventory query failures in the logs.','grep -c "DataService call failed" /var/log/vmware/vcf/domainmanager/domainmanager.log'],
+ ['Certificates','Component becomes untrusted after certificate replacement','The full chain was not imported, or an intermediate expired.','Import the complete chain and verify trust from every integrated component.','openssl s_client -connect <fqdn>:443 -showcerts </dev/null\nopenssl x509 -in <cert> -noout -issuer -dates'],
+ ['Certificates','NSX hosts disconnect from the manager','Transport-node certificates have expired.','Renew the transport-node certificates using the approved procedure, then re-check node status.','openssl x509 -in /etc/vmware/nsx/host-cert.pem -noout -subject -dates'],
+ ['Credentials','Integration breaks after a password change','A component password was changed outside SDDC Manager.','Reconcile the credential in SDDC Manager password management so its store matches the component.','# SDDC Manager → Security → Password Management'],
+ ['Access','Locked out after enabling Strict lockdown','No exception user or break-glass path was defined.','Use DCUI/console with an authorised account; add exception users before re-enabling Strict.','# DCUI → Troubleshooting Options'],
+ ['Backup','Backup job fails silently','Retention set to “retain all” filled the target, or the directory does not exist.','Set a retention count, pre-create the subfolder, confirm write permissions and vault the passphrase.','sftp cloudadmin@<backup-server>\nls -ld /data/backups/<component>']
+];
+var tCat='all';
+function renderTrouble(){
+  var q=($('#tQ').value||'').toLowerCase();
+  var cats=['all'];TROUBLE.forEach(function(t){if(cats.indexOf(t[0])<0)cats.push(t[0]);});
+  $('#tCats').innerHTML=cats.map(function(c){
+    var n=c==='all'?TROUBLE.length:TROUBLE.filter(function(t){return t[0]===c;}).length;
+    return '<button class="tcat'+(c===tCat?' on':'')+'" data-tc="'+c+'">'+(c==='all'?'All':c)+' <span class="mono" style="opacity:.7">'+n+'</span></button>';}).join('');
+  var list=TROUBLE.filter(function(t){
+    if(tCat!=='all'&&t[0]!==tCat)return false;
+    if(!q)return true;
+    return (t[1]+' '+t[2]+' '+t[3]+' '+t[4]).toLowerCase().indexOf(q)>-1;});
+  $('#tEmpty').hidden=list.length>0;
+  $('#tList').innerHTML=list.map(function(t,i){
+    return '<article class="tcard" data-t="'+i+'"><div class="tchead"><span class="chip cy">'+esc(t[0])+'</span>'+
+     '<span class="tt">'+esc(t[1])+'</span><span class="ar">'+svg('bolt',14)+'</span></div>'+
+     '<div class="tcbody"><div class="lbl">Symptom</div><p>'+esc(t[2])+'</p>'+
+     '<div class="lbl">Resolution</div><p>'+esc(t[3])+'</p>'+
+     '<div class="lbl">Check</div><pre class="code" style="border-radius:9px">'+esc(t[4])+'</pre>'+
+     '<button class="btn xs" data-tcopy="'+i+'" style="margin-top:10px">'+svg('copy',12)+' Copy commands</button></div></article>';
+  }).join('');
+  $('#tList')._list=list;
+}
+safe(function(){
+  renderTrouble();
+  $('#tQ').addEventListener('input',renderTrouble);
+  $('#tCats').addEventListener('click',function(e){var b=e.target.closest('[data-tc]');if(!b)return;tCat=b.getAttribute('data-tc');renderTrouble();Sound.tick();});
+  $('#tList').addEventListener('click',function(e){
+    var cp=e.target.closest('[data-tcopy]');
+    if(cp){e.stopPropagation();var l=$('#tList')._list||[];var t=l[+cp.getAttribute('data-tcopy')];if(t)copyText(t[4],'Commands copied');return;}
+    var head=e.target.closest('.tchead');if(!head)return;
+    var card=head.closest('.tcard');card.classList.toggle('open');Sound.tick();
+  });
+},'trouble');
+
+/* ---------- reference ---------- */
+var REFS=[
+ ['Access endpoints','globe',[['SDDC Manager','https://&lt;sddc-fqdn&gt;'],['vCenter Client','https://&lt;vc-fqdn&gt;/ui'],['vCenter VAMI','https://&lt;vc-fqdn&gt;:5480'],['NSX Manager','https://&lt;nsx-vip&gt;'],['Cloud Builder','https://&lt;cb-fqdn&gt;']]],
+ ['Ports & protocols','network',[['HTTPS / API','443 TCP'],['SSH','22 TCP'],['vCenter VAMI','5480 TCP'],['NFC / console','902 TCP'],['GENEVE overlay','6081 UDP'],['BGP','179 TCP'],['NTP','123 UDP'],['Syslog','514 / 1514']]],
+ ['Host CLI','host',[['NSX VIBs','esxcli software vib list | grep nsx'],['MPA status','/etc/init.d/nsx-mpa status'],['Acceptance level','esxcli software acceptance get'],['Jumbo test','vmkping -I vmk1 -s 8972 -d &lt;ip&gt;'],['vSAN devices','esxcli vsan storage list'],['Syslog config','esxcli system syslog config get']]],
+ ['NSX Edge CLI','ops',[['BGP neighbours','get bgp neighbor'],['Advertised routes','get bgp neighbor &lt;ip&gt; advertised-routes'],['Version','get version'],['Logging servers','get logging-servers'],['Manager thumbprint','get certificate api thumbprint']]],
+ ['Log paths','copy',[['Cloud Builder bring-up','/var/log/vmware/vcf/bringup/'],['SDDC domain manager','/var/log/vmware/vcf/domainmanager/'],['SDDC services root','/var/log/vmware/vcf/'],['ESX host','/var/log/'],['vCenter','/var/log/vmware/vpxd/']]],
+ ['Minimums (verify BOM)','shield',[['Mgmt domain, vSAN','4 hosts typical'],['Workload domain, vSAN','3 hosts'],['FTT-1 RAID-5','4 hosts'],['FTT-2 RAID-6','6 hosts'],['vSAN ESA devices','3+ NVMe / host'],['MTU vSAN / TEP','9000'],['NIC speed','25 GbE recommended']]]
+];
+safe(function(){
+  $('#refGrid').innerHTML=REFS.map(function(r,i){
+    return '<div class="refc"><h4><span style="color:'+CH[i%CH.length]+'">'+svg(r[1],16)+'</span>'+esc(r[0])+'</h4>'+
+     r[2].map(function(x){return '<div class="refl"><b>'+x[0]+'</b><span class="mono">'+x[1]+'</span></div>';}).join('')+'</div>';
+  }).join('');
+},'reference');
+
+/* ---------- ticker ---------- */
+safe(function(){
+  var T=[['5.2.1','release branch documented here'],['~50','Cloud Builder pre-flight validations'],['4 hosts','typical vSAN management-domain floor'],
+   ['9000','MTU on vSAN, vMotion and TEP'],['3 + VIP','NSX manager nodes and cluster VIP'],['2 edges','T0 north-south with BGP'],
+   ['SDDC Manager','permanent lifecycle authority'],['PTR','reverse DNS is mandatory, not optional'],['90 days','certificate expiry alert threshold'],
+   ['80%','never exceed this vSAN utilisation'],['quarterly','restore-test cadence'],['BCG','validate hardware before ordering']];
+  $('#tk').innerHTML=T.concat(T).map(function(t){return '<span class="tki"><s></s><b>'+esc(t[0])+'</b> '+esc(t[1])+'</span>';}).join('');
+},'ticker');
+
+/* ---------- palette ---------- */
+function go(sel){var el=$(sel);if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset-78,behavior:RM?'auto':'smooth'});}
+var CMDS=[
+ {t:'Go to Overview',s:'What VCF 5.2.1 is + scope note',k:'01',i:'globe',r:function(){go('#overview');}},
+ {t:'Go to Architecture explorer',s:'Live topology with controls',k:'02',i:'network',r:function(){go('#arch');}},
+ {t:'Go to Deployment planner',s:'Network, hosts, DNS, validation',k:'03',i:'bolt',r:function(){go('#plan');}},
+ {t:'Go to Inventory',s:'Editable deployment records',k:'04',i:'host',r:function(){go('#inventory');}},
+ {t:'Go to Bring-up runbook',s:'Nine phases, tickable steps',k:'05',i:'check',r:function(){go('#runbook');}},
+ {t:'Go to Sizing & capacity',s:'Charts from the current plan',k:'06',i:'storage',r:function(){go('#sizing');}},
+ {t:'Go to Day-2 operations',s:'Patch order, certs, backup',k:'07',i:'shield',r:function(){go('#day2');}},
+ {t:'Go to Fault matrix',s:'Searchable troubleshooting',k:'08',i:'ops',r:function(){go('#trouble');}},
+ {t:'Go to Reference',s:'Ports, CLI, log paths',k:'09',i:'copy',r:function(){go('#ref');}},
+ {t:'Simulate bring-up',s:'Stream the phase log',k:'S',i:'clock',r:function(){startSim();go('#top');}},
+ {t:'Run pre-flight validation',s:'Recompute all checks',k:'V',i:'shield',r:function(){go('#plan');$$('.tab').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-p')==='valid');});$$('.pane').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-pane')==='valid');});renderValid();Sound.ok();toast('Validation re-run','See the results panel.','ok');}},
+ {t:'Export deployment JSON',s:'Current plan as a spec file',k:'J',i:'down',r:function(){download('vcf-5.2.1-deployment-spec.json',specJson(),'application/json');}},
+ {t:'Export network CSV',s:'VLAN and subnet plan',k:'C',i:'down',r:function(){download('vcf-network-plan.csv',netCsv(),'text/csv');}},
+ {t:'Export DNS zones',s:'Forward + reverse records',k:'D',i:'down',r:function(){download('vcf-dns-zones.txt',dnsText());}},
+ {t:'Export runbook Markdown',s:'All phases and steps',k:'M',i:'down',r:function(){download('vcf-5.2.1-runbook.md',runbookMd(),'text/markdown');}},
+ {t:'Export topology PNG',s:'Current map view',k:'P',i:'down',r:function(){var b=$('#cExport');if(b)b.click();}},
+ {t:'Randomise topology',s:'Shuffle layout and palette',k:'R',i:'network',r:function(){var b=$('#cRand');if(b)b.click();}},
+ {t:'Toggle sound',s:'Mute or enable interface audio',k:'M',i:'ops',r:function(){$('#soundBtn').click();}}
+];
+var cIdx=0,cList=CMDS.slice();
+function renderCmd(){
+  $('#cmdList').innerHTML=cList.length?cList.map(function(c,i){
+    return '<div class="cmd'+(i===cIdx?' on':'')+'" data-i="'+i+'"><span class="cico">'+svg(c.i,13)+'</span><span><span class="ct">'+esc(c.t)+'</span><br><span class="cs">'+esc(c.s)+'</span></span><span class="ck">'+c.k+'</span></div>';}).join('')
+   :'<div class="empty" style="padding:24px"><b>Nothing matches</b>Try “DNS”, “export” or “runbook”.</div>';
+}
+function openCmd(){$('#cmdk').classList.add('on');document.body.classList.add('lock');$('#cmdIn').value='';cList=CMDS.slice();cIdx=0;renderCmd();Sound.open();setTimeout(function(){$('#cmdIn').focus();},40);}
+function closeCmd(){$('#cmdk').classList.remove('on');document.body.classList.remove('lock');}
+safe(function(){
+  $('#cmdBtn').addEventListener('click',openCmd);
+  $('#cmdk').addEventListener('click',function(e){if(e.target===$('#cmdk'))closeCmd();});
+  $('#cmdIn').addEventListener('input',function(){var q=this.value.toLowerCase().trim();
+    cList=CMDS.filter(function(c){return (c.t+' '+c.s).toLowerCase().indexOf(q)>-1;});cIdx=0;renderCmd();});
+  $('#cmdList').addEventListener('click',function(e){var el=e.target.closest('[data-i]');if(!el)return;
+    var c=cList[+el.getAttribute('data-i')];closeCmd();if(c)c.r();});
+  $('#cmdIn').addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault();cIdx=(cIdx+1)%Math.max(1,cList.length);renderCmd();}
+    if(e.key==='ArrowUp'){e.preventDefault();cIdx=(cIdx-1+cList.length)%Math.max(1,cList.length);renderCmd();}
+    if(e.key==='Enter'){e.preventDefault();var c=cList[cIdx];closeCmd();if(c)c.r();}});
+  document.addEventListener('keydown',function(e){
+    if((e.metaKey||e.ctrlKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();if($('#cmdk').classList.contains('on'))closeCmd();else openCmd();}
+    if(e.key==='Escape'){if($('#cmdk').classList.contains('on'))closeCmd();else if($('#drawer').classList.contains('on'))closeDrawer();$('#mnav').classList.remove('show');}
+    var tag=(e.target&&e.target.tagName)||'';
+    if(!$('#cmdk').classList.contains('on')&&!/input|textarea|select/i.test(tag)){
+      if(e.key==='/'){e.preventDefault();openCmd();}
+      if(String(e.key).toLowerCase()==='m')$('#soundBtn').click();}});
+},'palette');
+
+/* ---------- scroll / nav ---------- */
+safe(function(){
+  var nav=$('#nav'),prog=$('#prog'),secs=$$('main section[id]');
+  function onScroll(){
+    var y=window.pageYOffset;
+    nav.classList.toggle('stuck',y>16);
+    var mx=document.documentElement.scrollHeight-window.innerHeight;
+    prog.style.width=(mx>0?(y/mx*100):0)+'%';
+    var cur='';secs.forEach(function(s){if(s.getBoundingClientRect().top<=150)cur=s.id;});
+    $$('#nlinks a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+cur);});
+    $$('#mnav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+cur);});
+    var pi=0;PHASES.forEach(function(p,i){var el=$('#PH'+i);if(el&&el.getBoundingClientRect().top<=230)pi=i;});
+    $$('#rbNav .pbtn').forEach(function(b,i){b.classList.toggle('on',i===pi);});
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  $('#burger').addEventListener('click',function(){var m=$('#mnav'),o=!m.classList.contains('show');
+    m.classList.toggle('show',o);this.setAttribute('aria-expanded',String(o));Sound.tick();});
+  $('#mnav').addEventListener('click',function(e){if(e.target.tagName==='A'){$('#mnav').classList.remove('show');Sound.tick();}});
+  $$('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(e){
+    var id=a.getAttribute('href');if(id.length<2)return;var el=$(id);if(!el)return;
+    e.preventDefault();window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset-78,behavior:RM?'auto':'smooth'});});});
+  if('IntersectionObserver' in window)new IntersectionObserver(function(en){en.forEach(function(e){topoVisible=e.isIntersecting;});},{threshold:.02}).observe(hold);
+  var hp=$('#heroPanel');
+  if(!RM&&window.matchMedia&&window.matchMedia('(pointer:fine)').matches){
+    window.addEventListener('mousemove',function(e){
+      if(window.pageYOffset>780){hp.style.transform='';return;}
+      var cx=e.clientX/window.innerWidth-.5,cy=e.clientY/window.innerHeight-.5;
+      hp.style.transform='perspective(1200px) rotateY('+(cx*3.5)+'deg) rotateX('+(-cy*2.6)+'deg)';},{passive:true});
+  }
+},'scroll');
+
+/* ---------- boot + single loop ---------- */
+safe(function(){syncPlanInputs();renderPlan();renderViews();renderInv();syncRail();resizeTopo();buildTopo();drawCharts();},'boot');
+var last=Date.now();
+function loop(){
+  var now=Date.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+  if(topoVisible&&!document.hidden)drawTopo(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+if(window.ResizeObserver){try{new ResizeObserver(function(){resizeTopo();drawCharts();}).observe(hold);}catch(e){}}
+window.addEventListener('resize',function(){resizeTopo();drawCharts();});
+document.addEventListener('visibilitychange',function(){last=Date.now();});
+setTimeout(function(){toast('Workbench ready','Press ⌘K for commands. Planner, inventory and runbook are live.','info');},1100);
+})();
+</script>
+</body>
+</html>
