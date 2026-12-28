@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>vDefend SSP 5.2.1 — Security Services Platform · Complete Interactive Reference</title>
+<meta name="description" content="Interactive reference and deployment workbench for VMware vDefend Security Services Platform (SSP) 5.2.1: architecture, sizing calculator, deployment runbook, Security Intelligence, NDR, Malware Prevention, NAPP switchover, known issues and official Broadcom documentation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 5v9c0 8-5 13-12 14C9 29 4 24 4 16V7z' fill='%2317122B'/%3E%3Cpath d='M11 16l3.4 3.4L21 12' stroke='%23D926A9' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* ==========================================================
+   vDEFEND SSP · "SECURITY LEDGER" — cool paper, aubergine ink,
+   violet→magenta signal, lime/amber/red verdicts, dark SOC insets
+   ========================================================== */
+:root{
+  --paper:#FBFAFD; --paper2:#F4F2F9; --paper3:#ECE8F5; --paper4:#DFD9EE;
+  --line:#E2DCF0; --line2:#CBC2E2; --line3:#A79BC8;
+  --ink:#17122B; --ink2:#3A2F55; --mute:#6E6488; --slate:#5A6B7D;
+  --violet:#6D28D9; --violet-l:#8B5CF6; --magenta:#D926A9; --magenta-l:#F472C8;
+  --lime:#16A34A; --amber:#D97706; --red:#DC2626; --teal:#0D9488; --blue:#2563EB;
+  --ok:var(--lime); --warn:var(--amber); --danger:var(--red); --info:var(--blue);
+  --accent:var(--violet);
+  --nav:66px;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  --disp:'Chakra Petch','Segoe UI',system-ui,sans-serif;
+  --e:cubic-bezier(.22,.85,.3,1);
+  --s1:0 1px 2px rgba(23,18,43,.06),0 8px 22px -14px rgba(23,18,43,.30);
+  --s2:0 2px 6px rgba(23,18,43,.08),0 30px 70px -34px rgba(23,18,43,.45);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+h1,h2,h3,h4,h5{font-family:var(--disp);font-weight:700;line-height:1.06;letter-spacing:-.02em;margin:0}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px;border-radius:4px}
+::selection{background:var(--magenta);color:#fff}
+svg{display:block}
+*{scrollbar-width:thin;scrollbar-color:var(--violet-l) var(--paper3)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--paper3);border-left:1px solid var(--line)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet-l),var(--violet));border:3px solid var(--paper3);border-radius:20px}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--magenta-l),var(--magenta))}
+::-webkit-scrollbar-corner{background:var(--paper3)}
+.dk{scrollbar-color:var(--violet) #14102A}
+.dk::-webkit-scrollbar-track{background:#14102A;border-left:1px solid #2A2347}
+.dk::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet-l),var(--violet));border:3px solid #14102A}
+
+.mesh{position:fixed;inset:-14%;z-index:0;pointer-events:none;opacity:.85;filter:blur(72px);
+  background:
+   radial-gradient(34% 36% at 6% 3%,rgba(109,40,217,.14),transparent 64%),
+   radial-gradient(30% 32% at 94% 8%,rgba(217,38,169,.12),transparent 66%),
+   radial-gradient(38% 40% at 80% 78%,rgba(13,148,136,.10),transparent 68%),
+   radial-gradient(28% 30% at 12% 90%,rgba(217,119,6,.08),transparent 68%);
+  animation:mesh 42s var(--e) infinite alternate}
+@keyframes mesh{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(2%,-1.5%,0) scale(1.06)}100%{transform:translate3d(-1.5%,2%,0) scale(1.02)}}
+.gridbg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(23,18,43,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(23,18,43,.045) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:radial-gradient(130% 80% at 50% 0%,#000 18%,transparent 82%)}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E")}
+
+.wrap{width:min(1440px,100% - 42px);margin-inline:auto;position:relative;z-index:2}
+main,footer{position:relative;z-index:2}
+section{scroll-margin-top:calc(var(--nav) + 16px);position:relative}
+[data-a="violet"]{--accent:var(--violet)}
+[data-a="magenta"]{--accent:var(--magenta)}
+[data-a="lime"]{--accent:var(--lime)}
+[data-a="amber"]{--accent:var(--amber)}
+[data-a="teal"]{--accent:var(--teal)}
+[data-a="red"]{--accent:var(--red)}
+[data-a="blue"]{--accent:var(--blue)}
+
+.nav{position:fixed;top:0;left:0;right:0;height:var(--nav);z-index:60;display:flex;align-items:center;background:rgba(23,18,43,.95);backdrop-filter:blur(16px) saturate(150%);border-bottom:1px solid transparent;transition:.3s}
+.nav.stuck{border-bottom-color:#2A2347;box-shadow:0 10px 30px -20px #000}
+.nav .wrap{display:flex;align-items:center;gap:16px;width:min(1440px,100% - 28px)}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0;color:#fff}
+.mark{width:33px;height:33px;border-radius:9px;background:linear-gradient(140deg,var(--violet),var(--magenta));display:grid;place-items:center;box-shadow:0 6px 18px -8px rgba(217,38,169,.8);flex-shrink:0}
+.mark svg{width:18px;height:18px}
+.brand b{font-family:var(--disp);font-size:17.5px;letter-spacing:-.02em;display:block;line-height:1.08}
+.brand i{font-family:var(--mono);font-style:normal;font-size:8.5px;letter-spacing:.2em;color:var(--magenta-l);display:block}
+.nlinks{display:flex;gap:1px;margin-left:4px}
+.nlinks a{font-size:12.5px;font-weight:500;color:#B9AED6;padding:8px 9px;border-radius:7px;position:relative;transition:.18s;white-space:nowrap}
+.nlinks a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nlinks a.on{color:#fff}
+.nlinks a.on::after{content:"";position:absolute;left:9px;right:9px;bottom:2px;height:2.5px;border-radius:3px;background:var(--magenta)}
+.nright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.kbd{font-family:var(--mono);font-size:10px;border:1px solid #3A2F55;border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:#221B3E;color:var(--magenta-l)}
+.ibtn{width:34px;height:34px;display:grid;place-items:center;border:1px solid #3A2F55;border-radius:8px;background:#221B3E;color:#B9AED6;transition:.18s}
+.ibtn:hover{border-color:var(--magenta);color:#fff}
+.ibtn.on{color:var(--magenta-l);border-color:var(--magenta);background:rgba(217,38,169,.16)}
+.nbtn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid #3A2F55;background:#221B3E;color:#fff;transition:.18s;white-space:nowrap}
+.nbtn:hover{border-color:var(--magenta);background:#2A2347}
+.nbtn.pri{background:linear-gradient(135deg,var(--violet),var(--magenta));border-color:transparent;box-shadow:0 8px 20px -10px rgba(217,38,169,.9)}
+.prog{position:absolute;left:0;bottom:-1px;height:2.5px;width:0;background:linear-gradient(90deg,var(--violet),var(--magenta),var(--amber))}
+.burger{display:none}
+.mnav{position:fixed;top:var(--nav);left:0;right:0;z-index:59;background:var(--ink);border-bottom:1px solid #2A2347;display:none;padding:8px 18px 16px;box-shadow:var(--s2)}
+.mnav.show{display:block}
+.mnav a{display:block;padding:11px 4px;border-bottom:1px solid #221B3E;font-size:14px;color:#CFC5E8}
+.mnav a.on{color:var(--magenta-l)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:600;border:1px solid var(--line2);background:var(--paper);color:var(--ink);transition:transform .16s var(--e),box-shadow .2s,background .2s,border-color .2s;position:relative;overflow:hidden;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);border-color:var(--line3);background:var(--paper2);box-shadow:var(--s1)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.pri{background:linear-gradient(135deg,var(--violet),var(--magenta));color:#fff;border-color:transparent;box-shadow:0 10px 24px -12px rgba(217,38,169,.9)}
+.btn.ink{background:var(--ink);color:#fff;border-color:transparent}
+.btn.ink:hover{background:var(--ink2)}
+.btn.sm{padding:8px 13px;font-size:12px;border-radius:8px}
+.btn.xs{padding:5px 10px;font-size:11px;border-radius:7px}
+.btn.dgr{color:var(--red);border-color:#F5C6C6}
+.btn.dgr:hover{background:#FEF2F2;border-color:var(--red)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn .sh{position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.4),transparent 68%);transform:translateX(-120%)}
+.btn:hover .sh{transform:translateX(120%);transition:transform .75s var(--e)}
+
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);display:inline-flex;align-items:center;gap:9px;font-weight:600}
+.eyebrow::before{content:"";width:24px;height:2px;background:currentColor}
+.led{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(22,163,74,.16);flex-shrink:0}
+.led.w{background:var(--amber);box-shadow:0 0 0 3px rgba(217,119,6,.16)}
+.led.e{background:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.16)}
+.led.i{background:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.led.m{background:var(--magenta);box-shadow:0 0 0 3px rgba(217,38,169,.16)}
+.led.o{background:var(--line3);box-shadow:none}
+.led.p{animation:blink 1.7s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;padding:4px 9px;border-radius:100px;border:1px solid var(--line2);color:var(--mute);background:var(--paper2);font-weight:500}
+.chip.ok{color:#15803D;border-color:#BBE5C8;background:#F0FBF4}
+.chip.wa{color:#92400E;border-color:#F3D9A4;background:#FFFAF0}
+.chip.er{color:#B91C1C;border-color:#F5C6C6;background:#FEF2F2}
+.chip.in{color:#1D4ED8;border-color:#C3D4FC;background:#F2F6FF}
+.chip.vi{color:var(--violet);border-color:#D8C9F5;background:#F6F1FE}
+.chip.mg{color:#A81E68;border-color:#F5C0E0;background:#FDF1F8}
+.rule{height:2px;background:linear-gradient(90deg,var(--accent),var(--line) 30%,transparent)}
+.rv{opacity:1}
+.rv.anim{animation:rise .72s var(--e) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+
+.shead{display:flex;align-items:flex-end;gap:24px;padding:76px 0 20px;flex-wrap:wrap}
+.shead .n{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.2em;padding-bottom:9px;font-weight:600}
+.shead h2{font-size:clamp(28px,4.2vw,50px)}
+.shead .sub{color:var(--mute);font-size:14px;max-width:52ch;margin-left:auto;padding-bottom:6px}
+
+.hero{padding-top:calc(var(--nav) + 42px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:42px;align-items:center}
+.hero h1{font-size:clamp(38px,6.2vw,86px);letter-spacing:-.03em;margin:16px 0 0}
+.hero h1 .hl{background:linear-gradient(120deg,var(--violet),var(--magenta));color:#fff;padding:0 .16em;display:inline-block;transform:rotate(-1deg);box-shadow:0 14px 34px -18px rgba(217,38,169,.9)}
+.hero h1 .thin{font-weight:500;color:var(--mute)}
+.lede{color:var(--ink2);font-size:16.5px;max-width:56ch;margin-top:20px}
+.lede b{font-weight:600;color:var(--ink);box-shadow:inset 0 -.5em 0 #F3E1F5}
+.hcta{display:flex;gap:11px;margin-top:24px;flex-wrap:wrap}
+.specs{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:32px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.specs>div{background:var(--paper);padding:13px}
+.specs .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
+.specs .v{font-family:var(--disp);font-size:23px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.specs .v small{font-size:11.5px;color:var(--mute);font-weight:400;font-family:var(--sans)}
+
+.soc{border:1px solid #2A2347;border-radius:16px;background:var(--ink);box-shadow:var(--s2);overflow:hidden;color:#D9D2EC}
+.sochead{display:flex;align-items:center;gap:9px;padding:11px 14px;background:linear-gradient(100deg,#221B3E,var(--ink));border-bottom:1px solid #2A2347}
+.sochead .t{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--magenta-l)}
+.sochead .r{margin-left:auto;font-family:var(--mono);font-size:10px;color:#8F84B0}
+.dots{display:flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.feed{height:210px;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:11.2px;line-height:1.75;background:#0F0B20}
+.feed div{white-space:pre-wrap;word-break:break-word}
+.feed .ts{color:#6E6488}
+.feed .ok{color:#6EE7A0}.feed .wa{color:#FBBF24}.feed .er{color:#F87171}.feed .in{color:#93C5FD}.feed .mg{color:var(--magenta-l)}.feed .vi{color:#C4B5FD}
+.socfoot{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #2A2347}
+.socfoot>div{padding:10px 13px;border-right:1px solid #2A2347}
+.socfoot>div:last-child{border-right:0}
+.socfoot .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:#8F84B0;text-transform:uppercase}
+.socfoot .v{font-family:var(--disp);font-weight:700;font-size:18px;color:#fff}
+.socfoot .v small{font-size:10.5px;color:#8F84B0;font-weight:400;font-family:var(--sans)}
+.killchain{display:flex;gap:3px;padding:10px 14px;background:#221B3E;border-top:1px solid #2A2347}
+.killchain i{flex:1;height:6px;border-radius:4px;background:#2A2347;position:relative;overflow:hidden}
+.killchain i.done{background:linear-gradient(90deg,var(--violet),var(--magenta))}
+.killchain i.act::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--magenta-l),transparent);animation:sweep 1.2s linear infinite}
+@keyframes sweep{to{transform:translateX(100%)}}
+
+.ticker{margin-top:44px;background:var(--ink);color:#CFC5E8;overflow:hidden;position:relative;border-block:1px solid #2A2347}
+.tk{display:flex;width:max-content;animation:tk 46s linear infinite}
+.ticker:hover .tk{animation-play-state:paused}
+@keyframes tk{to{transform:translateX(-50%)}}
+.tki{display:flex;align-items:center;gap:9px;padding:11px 26px;font-family:var(--mono);font-size:11px;white-space:nowrap;border-right:1px solid #2A2347}
+.tki b{color:var(--magenta-l);font-weight:600}
+.tki s{width:4px;height:4px;border-radius:50%;background:var(--magenta);display:block}
+
+.scope{margin-top:26px;border:1px solid #D8C9F5;background:linear-gradient(120deg,#F6F1FE,var(--paper));border-radius:14px;padding:18px 20px;box-shadow:var(--s1)}
+.scope h4{font-size:15px;display:flex;align-items:center;gap:9px}
+.scope p{font-size:13px;color:var(--ink2);margin-top:8px}
+.scope code{font-family:var(--mono);font-size:12px;background:var(--paper3);padding:1px 5px;border-radius:4px}
+
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--s1)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+table.t{width:100%;border-collapse:collapse;font-size:12.8px}
+table.t th{background:var(--ink);color:#fff;text-align:left;padding:10px 13px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;white-space:nowrap;position:sticky;top:0;z-index:2}
+table.t td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tbody tr:nth-child(even){background:var(--paper2)}
+table.t tbody tr:hover{background:#F6F1FE}
+table.t td:first-child{font-weight:600;color:var(--ink)}
+table.t code{font-family:var(--mono);font-size:11.6px;background:var(--paper3);padding:1px 5px;border-radius:4px}
+
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tlc{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:16px;position:relative;overflow:hidden;box-shadow:var(--s1)}
+.tlc::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--tc,var(--violet))}
+.tlc .ver{font-family:var(--disp);font-size:21px;font-weight:700}
+.tlc .dt{font-family:var(--mono);font-size:10px;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.tlc p{font-size:12.3px;color:var(--mute);margin-top:8px}
+.tlc .bld{font-family:var(--mono);font-size:10px;color:var(--tc,var(--violet));margin-top:9px;padding-top:8px;border-top:1px dashed var(--line2)}
+
+.comp{padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--paper);position:relative;overflow:hidden;transition:.28s var(--e);box-shadow:var(--s1);cursor:pointer;text-align:left;width:100%}
+.comp::after{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--cc,var(--violet));transform:scaleX(0);transform-origin:left;transition:transform .35s var(--e)}
+.comp:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:var(--s2)}
+.comp:hover::after{transform:scaleX(1)}
+.comp .ci{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--line2);color:var(--cc,var(--violet));background:var(--paper2);margin-bottom:11px}
+.comp .ci svg{width:17px;height:17px}
+.comp h4{font-size:15.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.comp p{font-size:12.5px;color:var(--mute);margin-top:6px}
+.comp .sp{font-family:var(--mono);font-size:10px;color:var(--cc,var(--violet));margin-top:10px;padding-top:9px;border-top:1px dashed var(--line2)}
+
+.topo{display:grid;grid-template-columns:minmax(0,1fr) 268px;border:1px solid #2A2347;border-radius:16px;overflow:hidden;background:var(--ink);box-shadow:var(--s2)}
+.chold{position:relative;min-height:520px;background:radial-gradient(80% 70% at 50% 42%,#221B3E,#0F0B20)}
+#topoCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#topoCv.grab{cursor:grabbing}
+.hud{position:absolute;left:13px;top:12px;display:flex;gap:7px;flex-wrap:wrap;pointer-events:none}
+.hud span{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#CFC5E8;background:rgba(15,11,32,.82);border:1px solid #2A2347;padding:4px 9px;border-radius:100px}
+.hud b{color:var(--magenta-l)}
+.tip{position:absolute;pointer-events:none;background:#0F0B20;border:1px solid var(--magenta);color:#EDE9F8;border-radius:9px;padding:8px 11px;font-family:var(--mono);font-size:11px;opacity:0;transition:opacity .15s;z-index:5;max-width:260px;box-shadow:var(--s2)}
+.tip.on{opacity:1}
+.tip .s{color:var(--magenta-l);font-size:10px;margin-top:2px}
+.legend{position:absolute;left:13px;bottom:12px;display:flex;gap:9px;flex-wrap:wrap;pointer-events:none}
+.legend span{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;color:#CFC5E8;background:rgba(15,11,32,.8);padding:3px 8px;border-radius:100px;border:1px solid #2A2347}
+.legend i{width:9px;height:9px;border-radius:3px;display:block}
+.rail{border-left:1px solid #2A2347;background:linear-gradient(180deg,#221B3E,var(--ink));padding:14px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:660px;color:#D9D2EC}
+.rail h4{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--magenta-l);font-weight:600}
+.rail .field{gap:5px}
+.rail .fl,.rail label{color:#8F84B0}
+.rail .fl b{color:var(--magenta-l)}
+.rail .inp{background:#0F0B20;border-color:#3A2F55;color:#D9D2EC}
+.rail .sw{background:#0F0B20;border-color:#3A2F55}
+.rail .sw span.lbl{color:#8F84B0}
+.rail .sw[aria-checked=true]{border-color:var(--magenta);background:rgba(217,38,169,.14)}
+.rail .sw[aria-checked=true] span.lbl{color:#fff}
+.rail .sw .tr{background:#2A2347}
+.rail .btn{background:#221B3E;border-color:#3A2F55;color:#fff}
+.rail .btn:hover{background:#2A2347;border-color:var(--magenta)}
+.rail .btn.pri{background:linear-gradient(135deg,var(--violet),var(--magenta));border-color:transparent}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto;padding-top:10px;border-top:1px solid #2A2347}
+.rbtns .btn{width:100%}
+
+.field{display:grid;gap:6px}
+.field>label,.fl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between;align-items:center;font-weight:500;gap:8px}
+.fl b{color:var(--violet);font-weight:600;font-size:11.5px;letter-spacing:0}
+.inp{width:100%;padding:9px 11px;background:var(--paper);border:1px solid var(--line2);border-radius:8px;font-size:13px;font-family:var(--mono);transition:.18s}
+.inp:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(109,40,217,.14)}
+select.inp{appearance:none;cursor:pointer;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236E6488' stroke-width='1.7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.r3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--violet) var(--p,50%),var(--paper4) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--violet);margin-top:-5.5px;box-shadow:0 2px 8px rgba(109,40,217,.5);transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.16)}
+input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:var(--paper4)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:4px;background:var(--violet)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid var(--violet)}
+.rail input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--magenta) var(--p,50%),#2A2347 var(--p,50%))}
+.rail input[type=range]::-webkit-slider-thumb{border-color:var(--magenta)}
+.sws{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--paper);transition:.18s;text-align:left}
+.sw:hover{border-color:var(--line3)}
+.sw .tr{width:28px;height:16px;border-radius:20px;background:var(--paper4);position:relative;flex-shrink:0;transition:.25s var(--e)}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.25s var(--e)}
+.sw[aria-checked=true]{border-color:var(--violet);background:#F6F1FE}
+.sw[aria-checked=true] .tr{background:var(--violet)}
+.sw[aria-checked=true] .tr::after{left:14px}
+.sw span.lbl{font-size:11.5px;color:var(--mute);line-height:1.25}
+.sw[aria-checked=true] span.lbl{color:var(--ink);font-weight:500}
+
+.bench{border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--s2)}
+.btop{display:flex;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid var(--line);background:linear-gradient(95deg,#F6F1FE,var(--paper) 60%);flex-wrap:wrap}
+.btop .ti{font-family:var(--disp);font-weight:700;font-size:16px}
+.btop .pa{font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--paper2);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:11px 15px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);border-bottom:3px solid transparent;transition:.18s;white-space:nowrap;font-weight:500;display:flex;align-items:center;gap:7px}
+.tab svg{width:15px;height:15px}
+.tab:hover{color:var(--ink);background:var(--paper3)}
+.tab.on{color:var(--violet);border-bottom-color:var(--violet);background:var(--paper)}
+.pane{padding:18px;display:none}
+.pane.on{display:block}
+.bgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--paper2);padding:15px;display:grid;gap:13px}
+.panel h4{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--violet);font-weight:600}
+.out{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.ohead{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line);background:var(--paper2);flex-wrap:wrap}
+.ohead .ot{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.ohead .btn{margin-left:auto}
+pre.code{margin:0;padding:14px;background:#0F0B20;color:#D9D2EC;font-family:var(--mono);font-size:11.6px;line-height:1.72;overflow:auto;max-height:340px}
+pre.code .c{color:#6E6488;font-style:italic}
+pre.code .k{color:var(--magenta-l)}
+pre.code .s{color:#6EE7A0}
+pre.code .n{color:#FBBF24}
+pre.code .f{color:#93C5FD}
+pre.code .m{color:#C4B5FD}
+
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper2)}
+.stat .k{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.stat .v{font-family:var(--disp);font-weight:700;font-size:23px;letter-spacing:-.02em;color:var(--ink)}
+.stat .v small{font-size:11px;color:var(--mute);font-weight:400;font-family:var(--sans)}
+.stat .d{font-size:11.3px;color:var(--mute);margin-top:2px}
+
+.rb{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;align-items:start}
+.rbnav{position:sticky;top:calc(var(--nav) + 22px);display:grid;gap:3px}
+.pbtn{display:grid;grid-template-columns:28px 1fr;gap:11px;padding:12px;border-left:3px solid var(--line);text-align:left;transition:.2s;color:var(--mute);width:100%}
+.pbtn .pn{font-family:var(--mono);font-size:10px;padding-top:3px}
+.pbtn .pt{font-family:var(--disp);font-weight:600;font-size:14.5px;display:block}
+.pbtn .pd{font-size:11px;display:block;margin-top:2px;opacity:.9}
+.pbtn:hover{background:var(--paper2);color:var(--ink)}
+.pbtn.on{border-left-color:var(--violet);background:#F6F1FE;color:var(--ink)}
+.pbtn.on .pn{color:var(--violet);font-weight:600}
+.pbar{height:6px;border-radius:4px;background:var(--paper4);overflow:hidden;margin-top:4px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--magenta));transition:width .5s var(--e)}
+.phase{border:1px solid var(--line);border-radius:14px;background:var(--paper);margin-bottom:14px;overflow:hidden;box-shadow:var(--s1)}
+.phhead{display:flex;align-items:center;gap:12px;padding:16px 18px;background:linear-gradient(100deg,var(--paper2),var(--paper));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.phhead .pnum{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--pc,var(--violet));font-weight:600}
+.phhead h3{font-size:20px}
+.phhead .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.phbody{padding:16px 18px}
+.step{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step .sc{width:20px;height:20px;border:1.5px solid var(--line2);border-radius:6px;display:grid;place-items:center;background:var(--paper);transition:.15s;margin-top:2px}
+.step .sc:hover{border-color:var(--violet)}
+.step .sc.on{background:var(--lime);border-color:var(--lime)}
+.step .sc svg{width:11px;height:11px;color:#fff;opacity:0}
+.step .sc.on svg{opacity:1}
+.step .stt{font-size:13.5px;font-weight:600}
+.step.done .stt{text-decoration:line-through;color:var(--mute)}
+.step .sdd{font-size:12.5px;color:var(--mute);margin-top:3px}
+.step .sdd code{font-family:var(--mono);font-size:11.5px;background:var(--paper3);padding:1px 5px;border-radius:4px}
+
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.jc{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:18px;cursor:pointer;transition:.25s var(--e);box-shadow:var(--s1);position:relative;overflow:hidden;text-align:left;width:100%}
+.jc::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--jc,var(--violet))}
+.jc:hover{transform:translateY(-4px);box-shadow:var(--s2)}
+.jc.on{border-color:var(--jc,var(--violet));background:linear-gradient(160deg,#F6F1FE,var(--paper))}
+.jc .jn{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--jc,var(--violet));font-weight:600}
+.jc h4{font-size:17px;margin-top:7px}
+.jc p{font-size:12.3px;color:var(--mute);margin-top:6px}
+.jdetail{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:20px;margin-top:14px;box-shadow:var(--s1)}
+.hier{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.hier .h{padding:8px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper2);font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink)}
+.hier .a{color:var(--line3);font-size:15px}
+
+.tfilter{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tcat{padding:6px 12px;border-radius:100px;border:1px solid var(--line2);background:var(--paper);font-size:12px;color:var(--mute);transition:.18s}
+.tcat:hover{border-color:var(--line3);color:var(--ink)}
+.tcat.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.tcard{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;box-shadow:var(--s1);margin-bottom:10px}
+.tchead{display:flex;align-items:center;gap:11px;padding:13px 15px;cursor:pointer;transition:.15s;flex-wrap:wrap}
+.tchead:hover{background:var(--paper2)}
+.tchead .tt{font-size:13.8px;font-weight:600;flex:1;min-width:180px}
+.tchead .ar{transition:transform .25s var(--e);color:var(--mute)}
+.tcard.open .ar{transform:rotate(90deg)}
+.tcbody{display:none;padding:0 15px 15px;border-top:1px solid var(--line)}
+.tcard.open .tcbody{display:block}
+.tcbody .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--violet);margin:13px 0 6px;font-weight:600}
+.tcbody p{font-size:13px;color:var(--ink2)}
+.search{position:relative;flex:1;min-width:170px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--mute)}
+.search input{width:100%;padding:8px 10px 8px 31px;background:var(--paper2);border:1px solid var(--line2);border-radius:8px;font-size:12.5px;font-family:var(--mono)}
+.search input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(109,40,217,.13);background:var(--paper)}
+.empty{padding:46px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;font-family:var(--disp);font-size:18px;color:var(--ink2);margin-bottom:6px}
+
+.chart{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:16px;box-shadow:var(--s1)}
+.chart h4{font-size:15.5px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.chart canvas{display:block;width:100%;height:220px;margin-top:10px}
+.clg{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.clg span{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--ink2)}
+.clg i{width:10px;height:10px;border-radius:3px;display:block}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.refc{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:16px;box-shadow:var(--s1)}
+.refc h4{font-size:14.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.refl{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.refl:last-child{border-bottom:0}
+.refl b{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.refl span{color:var(--mute);text-align:right}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.doc{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:16px;box-shadow:var(--s1);transition:.25s var(--e);display:block}
+.doc:hover{transform:translateY(-3px);border-color:var(--violet);box-shadow:var(--s2)}
+.doc .dk2{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--violet);font-weight:600}
+.doc h4{font-size:14.5px;margin-top:6px}
+.doc p{font-size:12px;color:var(--mute);margin-top:5px;word-break:break-all}
+.doc .go{font-family:var(--mono);font-size:10.5px;color:var(--magenta);margin-top:9px;display:inline-flex;align-items:center;gap:6px}
+
+.cta{margin-top:76px;padding:48px 38px;border-radius:18px;position:relative;overflow:hidden;background:linear-gradient(125deg,var(--ink),#221B3E 55%,#2A1440);color:#fff;box-shadow:0 40px 80px -50px rgba(23,18,43,1)}
+.cta::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(217,38,169,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(217,38,169,.10) 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(80% 100% at 15% 0%,#000,transparent)}
+.cta h2{font-size:clamp(26px,4vw,44px);max-width:24ch;position:relative}
+.cta p{margin-top:14px;max-width:58ch;position:relative;color:#CFC5E8}
+.cta .eyebrow{color:var(--magenta-l)}
+footer{margin-top:76px;border-top:1px solid var(--line);background:var(--paper2)}
+.fgrid{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:26px;padding:46px 0 30px}
+.fc h5{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:0 0 12px;font-weight:600}
+.fc a{display:block;font-size:12.5px;color:var(--ink2);padding:4px 0;transition:.18s}
+.fc a:hover{color:var(--violet);transform:translateX(3px)}
+.fb p{font-size:12.5px;color:var(--mute);margin-top:12px;max-width:40ch}
+.fbot{display:flex;align-items:center;gap:15px;padding:15px 0 28px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--mute);flex-wrap:wrap}
+.word{font-family:var(--disp);font-weight:700;font-size:clamp(48px,13vw,160px);letter-spacing:-.04em;line-height:.85;color:transparent;-webkit-text-stroke:2px var(--line2);user-select:none;padding-bottom:12px}
+
+.scrim{position:fixed;inset:0;background:rgba(23,18,43,.5);backdrop-filter:blur(3px);z-index:70;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.cmdk{position:fixed;inset:0;z-index:80;display:none;align-items:flex-start;justify-content:center;padding-top:13vh;background:rgba(23,18,43,.48);backdrop-filter:blur(4px)}
+.cmdk.on{display:flex}
+.cbox{width:min(620px,92vw);background:var(--paper);border:1px solid var(--line2);border-radius:16px;overflow:hidden;box-shadow:var(--s2);animation:pop .22s var(--e)}
+@keyframes pop{from{opacity:0;transform:translateY(-14px) scale(.97)}}
+.cbox input{width:100%;padding:16px 18px;background:transparent;border:0;border-bottom:1px solid var(--line);font-size:15px;font-family:var(--mono)}
+.cbox input:focus{outline:none}
+.clist{max-height:340px;overflow-y:auto;padding:7px}
+.cmd{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;cursor:pointer;transition:.12s}
+.cmd.on,.cmd:hover{background:#F6F1FE}
+.cmd .ck{font-family:var(--mono);font-size:9px;color:var(--mute);border:1px solid var(--line2);padding:2px 6px;border-radius:5px;margin-left:auto}
+.cmd .ct{font-size:13px;font-weight:500}
+.cmd .cs{font-size:11px;color:var(--mute)}
+.cico{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;background:#F6F1FE;border:1px solid #D8C9F5;color:var(--violet);flex-shrink:0}
+.cico svg{width:13px;height:13px}
+.toasts{position:fixed;left:20px;bottom:20px;z-index:90;display:flex;flex-direction:column-reverse;gap:9px;max-width:min(400px,calc(100vw - 40px))}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--paper);box-shadow:var(--s2);animation:tin .32s var(--e);position:relative;overflow:hidden}
+@keyframes tin{from{opacity:0;transform:translateX(-24px)}}
+.toast.out{animation:tout .28s var(--e) forwards}
+@keyframes tout{to{opacity:0;transform:translateX(-24px)}}
+.toast .ti3{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.toast.ok .ti3{background:#F0FBF4;color:#15803D}
+.toast.err .ti3{background:#FEF2F2;color:#B91C1C}
+.toast.info .ti3{background:#F2F6FF;color:#1D4ED8}
+.toast .tm{font-size:12.5px;flex:1;min-width:0}
+.toast .tm small{display:block;color:var(--mute);font-family:var(--mono);font-size:10px}
+.toast .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--magenta);animation:tbar 6s linear forwards}
+@keyframes tbar{from{width:100%}to{width:0}}
+
+@media(max-width:1240px){
+  .nlinks a{padding:8px 7px;font-size:12px}
+  .bgrid{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+  .fgrid{grid-template-columns:1.4fr repeat(3,1fr)}
+}
+@media(max-width:1080px){
+  .hgrid{grid-template-columns:1fr;gap:30px}
+  .topo{grid-template-columns:1fr}
+  .rail{border-left:0;border-top:1px solid #2A2347;max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start}
+  .rail h4,.rbtns{grid-column:1/-1}
+  .rbtns{grid-template-columns:repeat(4,1fr)}
+  .bgrid,.rb{grid-template-columns:1fr}
+  .rbnav{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:none}
+  .rbnav::-webkit-scrollbar{display:none}
+  .pbtn{border-left:0;border-bottom:3px solid var(--line);min-width:190px}
+  .pbtn.on{border-left:0;border-bottom-color:var(--violet)}
+  .nlinks{display:none}
+  .burger{display:grid}
+  .fgrid{grid-template-columns:1fr 1fr;gap:22px}
+}
+@media(max-width:720px){
+  .wrap{width:calc(100% - 24px)}
+  .specs,.r3{grid-template-columns:1fr 1fr}
+  .shead{padding:52px 0 16px;gap:13px}
+  .shead .sub{margin-left:0}
+  table.t .hs{display:none}
+  .fgrid{grid-template-columns:1fr}
+  .cta{padding:32px 20px}
+  .rbtns{grid-template-columns:1fr 1fr}
+  .toasts{left:12px;right:12px;bottom:12px;max-width:none}
+  .hero{padding-top:calc(var(--nav) + 22px)}
+  .chold{min-height:400px}
+  .pane{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.05ms!important}
+}
+</style>
+</head>
+<body>
+<div class="mesh" aria-hidden="true"></div>
+<div class="gridbg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a href="#top" class="brand" aria-label="SSP reference home">
+      <span class="mark"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V5z"/><path d="M7 10l2.2 2.2L13.5 8"/></svg></span>
+      <span><b>vDefend SSP</b><i>SECURITY SERVICES PLATFORM · 5.2.1</i></span>
+    </a>
+    <nav class="nlinks" id="nlinks" aria-label="Sections">
+      <a href="#overview">Overview</a><a href="#arch">Architecture</a><a href="#services">Services</a>
+      <a href="#sizing">Sizing</a><a href="#deploy">Deploy</a><a href="#journey">Journey</a>
+      <a href="#switchover">NAPP→SSP</a><a href="#day2">Day-2</a><a href="#issues">Issues</a><a href="#docs">Docs</a>
+    </nav>
+    <div class="nright">
+      <button class="ibtn on" id="soundBtn" aria-pressed="true" title="Sound on — click to mute">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v4h3l4 3V5L7 8H4z"/><path class="wv" d="M14 7.6a3.4 3.4 0 010 4.8M16.3 5.6a6.4 6.4 0 010 8.8"/></svg>
+      </button>
+      <button class="nbtn" id="cmdBtn"><span class="kbd">⌘K</span> Search</button>
+      <a href="#sizing" class="nbtn pri">Size it</a>
+      <button class="ibtn burger" id="burger" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      </button>
+    </div>
+    <div class="prog" id="prog"></div>
+  </div>
+</header>
+<div class="mnav" id="mnav">
+  <a href="#overview">Overview &amp; timeline</a><a href="#arch">Architecture explorer</a><a href="#services">Security services</a>
+  <a href="#sizing">Sizing calculator</a><a href="#deploy">Deployment runbook</a><a href="#journey">Security Journey</a>
+  <a href="#switchover">NAPP switchover</a><a href="#day2">Day-2 &amp; lifecycle</a><a href="#issues">Known issues</a><a href="#docs">Official docs</a>
+</div>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero" data-a="violet">
+  <div class="wrap">
+    <div class="hgrid">
+      <div>
+        <span class="eyebrow rv">VMware vDefend · Security Services Platform</span>
+        <h1 class="rv">One platform.<br><span class="hl">Every</span> <span class="thin">advanced</span><br>security service.</h1>
+        <p class="lede rv">The <b>Security Services Platform (SSP)</b> is VMware vDefend's self-contained, scale-out Kubernetes platform that runs <b>Security Intelligence, Network Detection &amp; Response, Malware Prevention, Network Traffic Analysis, Rule Analysis, Bare Metal Security and the AI Assistant</b> — decoupled from NSX Manager lifecycle, with its own installer, UI, backup and upgrade path. This is the complete interactive reference for <b>SSP 5.2.1</b>.</p>
+        <div class="hcta rv">
+          <a href="#sizing" class="btn pri">Open the sizing calculator<span class="sh"></span></a>
+          <a href="#deploy" class="btn">Deployment runbook</a>
+          <button class="btn ink" id="simBtn">▶ Simulate a detection</button>
+        </div>
+        <div class="specs rv">
+          <div><div class="k">Latest release</div><div class="v">5.2.1<small>&nbsp;· Nov 21 2026</small></div></div>
+          <div><div class="k">Min form factor</div><div class="v">1+2<small>&nbsp;ctrl+workers</small></div></div>
+          <div><div class="k">Requires NSX</div><div class="v">4.2.3<small>+</small></div></div>
+          <div><div class="k">vSphere</div><div class="v">8.0U3<small>–9.1</small></div></div>
+        </div>
+      </div>
+      <div class="soc rv" id="socPanel">
+        <div class="sochead">
+          <span class="dots"><i style="background:#DC2626"></i><i style="background:#D97706"></i><i style="background:#16A34A"></i></span>
+          <span class="t">ssp · ndr campaign feed</span><span class="r" id="clock">--:--:--</span>
+        </div>
+        <div class="feed dk" id="feed"></div>
+        <div class="killchain" id="killchain"></div>
+        <div class="socfoot">
+          <div><div class="k">Detectors</div><div class="v" id="fDet">0</div></div>
+          <div><div class="k">Campaigns</div><div class="v" id="fCamp">0</div></div>
+          <div><div class="k">Impact score</div><div class="v" id="fScore">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scope rv">
+      <h4><span class="led m"></span> What “SSP” means here — and a correction</h4>
+      <p>Earlier you asked about “VMware SSP 5.2.1” and it was interpreted as VCF 5.2.1. That was wrong. <b>SSP = Security Services Platform for VMware vDefend</b> — a real, separate product line (5.0 → 5.1 → 5.2 → 5.2.0.1 → 5.2.1). It is the successor to the NSX Application Platform (NAPP) and the <b>only</b> option for advanced vDefend services on VCF 9.0+. Everything on this page is sourced from the official Broadcom TechDocs for SSP 5.2 / 5.2.1; version-specific figures are taken from the published system-requirements and release-notes pages and should still be re-verified against your exact build before production.</p>
+    </div>
+  </div>
+  <div class="ticker" aria-hidden="true"><div class="tk" id="tk"></div></div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="overview" data-a="magenta">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">01 / OVERVIEW</div><h2>What SSP is, and where it came from.</h2>
+      <p class="sub">A decoupled security-services platform: its own installer, its own Kubernetes, its own lifecycle — integrated with, but not owned by, NSX Manager.</p></div>
+    <div class="rule rv"></div>
+
+    <div class="tl rv" style="margin-top:22px" id="timeline"></div>
+
+    <div class="card rv" style="margin-top:16px;padding:20px">
+      <h3 style="font-size:19px">NAPP vs SSP — why the platform changed</h3>
+      <p style="color:var(--mute);font-size:13.5px;margin-top:9px;max-width:80ch">NAPP (and the NAPP Automation Appliance) reaches end of life in <b>May 2026</b> and is not supported on VCF 9.0+. SSP replaces it with a self-contained vanilla-Kubernetes platform deployed by the SSP Installer, MetalLB for load balancing, a single flat network option, native air-gap support and real backup/restore. The switchover is <b>one-way</b>.</p>
+      <div class="tw" style="margin-top:14px">
+        <table class="t"><thead><tr><th>Dimension</th><th>NSX Application Platform (NAPP)</th><th>vDefend Security Services Platform (SSP)</th></tr></thead>
+        <tbody id="nappTable"></tbody></table>
+      </div>
+    </div>
+
+    <div class="grid3 rv" style="margin-top:16px" id="pillars"></div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="arch" data-a="violet">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">02 / ARCHITECTURE</div><h2>The platform, live.</h2>
+      <p class="sub">Installer (management cluster) → SSP instance (workload cluster) → NSX + hosts + sensors. Drag to pan, scroll to zoom, click a node. The rail reshapes the map.</p></div>
+    <div class="rule rv"></div>
+    <div class="topo rv" style="margin-top:22px">
+      <div class="chold" id="chold">
+        <canvas id="topoCv"></canvas>
+        <div class="hud"><span>NODES <b id="hNodes">0</b></span><span>LINKS <b id="hLinks">0</b></span><span>ZOOM <b id="hZoom">100%</b></span><span>MODE <b>CONNECTED</b></span></div>
+        <div class="legend" id="legend"></div>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="rail dk">
+        <h4>Map controls</h4>
+        <div class="field"><label for="cLayout">Layout</label><select class="inp" id="cLayout" data-c="layout"><option value="layered">Layered tiers</option><option value="radial">Radial orbit</option><option value="rack">Rack grid</option></select></div>
+        <div class="field"><div class="fl">Node scale <b id="oScale">1.00×</b></div><input type="range" id="cScale" data-c="scale" min="0.6" max="1.9" step="0.05"></div>
+        <div class="field"><div class="fl">Link density <b id="oDens">75%</b></div><input type="range" id="cDens" data-c="density" min="0.2" max="1" step="0.05"></div>
+        <div class="field"><div class="fl">Flow speed <b id="oSpeed">1.0×</b></div><input type="range" id="cSpeed" data-c="speed" min="0" max="3" step="0.1"></div>
+        <div class="field"><div class="fl">Glow <b id="oGlow">65%</b></div><input type="range" id="cGlow" data-c="glow" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="fl">Zoom <b id="oZoom">100%</b></div><input type="range" id="cZoom" data-c="zoom" min="0.5" max="2.2" step="0.05"></div>
+        <div class="field"><label for="cPal">Palette</label><select class="inp" id="cPal" data-c="palette"><option value="signal">Signal (multi-hue)</option><option value="violet">Violet mono</option><option value="ember">Ember amber</option><option value="ice">Ice blue</option></select></div>
+        <div class="sws" style="grid-template-columns:1fr">
+          <button type="button" class="sw" role="switch" data-c="grid"><span class="tr"></span><span class="lbl">Blueprint grid</span></button>
+          <button type="button" class="sw" role="switch" data-c="labels"><span class="tr"></span><span class="lbl">Node labels</span></button>
+          <button type="button" class="sw" role="switch" data-c="motion"><span class="tr"></span><span class="lbl">Packet animation</span></button>
+        </div>
+        <div class="rbtns">
+          <button class="btn xs" id="cReset">Reset</button>
+          <button class="btn xs" id="cRand">Randomise</button>
+          <button class="btn xs pri" id="cExport" style="grid-column:1/-1">Export PNG</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid2 rv" style="margin-top:16px" id="archNotes"></div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" data-a="teal">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">03 / SERVICES</div><h2>Everything SSP runs.</h2>
+      <p class="sub">Filter by family. Each card lists what the service does, its license prerequisite and where it enforces.</p></div>
+    <div class="rule rv"></div>
+    <div class="tfilter rv" style="margin-top:20px">
+      <div class="search" style="max-width:320px">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/></svg>
+        <input id="svcQ" placeholder="Search services…" autocomplete="off">
+      </div>
+      <div id="svcCats" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+    </div>
+    <div class="grid3 rv" id="svcGrid"></div>
+    <div class="empty" id="svcEmpty" hidden><b>Nothing matches</b>Try “NDR”, “malware” or “segmentation”.</div>
+  </div>
+</section>
+
+<!-- SIZING -->
+<section id="sizing" data-a="magenta">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">04 / SIZING</div><h2>Size it before you deploy it.</h2>
+      <p class="sub">Official 5.2 form-factor math: installer + controllers + workers + content library + PVC + upgrade reserve. IP-pool counts come straight from the published table.</p></div>
+    <div class="rule rv"></div>
+    <div class="bench rv" style="margin-top:22px">
+      <div class="btop">
+        <span class="led m p"></span>
+        <div><div class="ti">SSP Sizing Calculator</div><div class="pa">source: SSP 5.2 System Requirements (TechDocs, Dec 17 2026)</div></div>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="szReset">Reset</button>
+          <button class="btn sm pri" id="szExport">Export JSON<span class="sh"></span></button>
+        </div>
+      </div>
+      <div class="pane on">
+        <div class="bgrid">
+          <div class="panel">
+            <h4>Form factor</h4>
+            <div class="field"><label for="szFF">Deployment form factor</label>
+              <select class="inp" id="szFF">
+                <option value="m1">Medium · 1 controller + 2 workers (5.2.1)</option>
+                <option value="m3">Medium · 3 controllers + 2 workers</option>
+                <option value="l">Large · 3 controllers + 4–7 workers</option>
+                <option value="xl">Extra-Large · 3 controllers + 8–17 workers</option>
+              </select></div>
+            <div class="field"><div class="fl">Worker nodes <b id="szWOut">2</b></div><input type="range" id="szW" min="2" max="17" step="1" value="2"></div>
+            <div class="sws" style="grid-template-columns:1fr">
+              <button type="button" class="sw" role="switch" id="szRes"><span class="tr"></span><span class="lbl">Resource reservation on (+1 worker)</span></button>
+            </div>
+            <h4 style="margin-top:4px">Host fit check</h4>
+            <div class="r3">
+              <div class="field"><label for="szHC">Cores / host</label><input class="inp" id="szHC" value="36"></div>
+              <div class="field"><label for="szHR">RAM / host GB</label><input class="inp" id="szHR" value="512"></div>
+              <div class="field"><label for="szHS">Storage / host TB</label><input class="inp" id="szHS" value="8"></div>
+            </div>
+            <div class="field"><div class="fl">Hosts in cluster <b id="szHOut">3</b></div><input type="range" id="szH" min="2" max="8" step="1" value="3"></div>
+            <p style="font-size:11.5px;color:var(--mute)">1 GHz reserved per vCPU · 2 vCPUs per core. Fit check evaluates N-1 (one host failed). Verify against the official table and the SSP sizer (KB 388027).</p>
+          </div>
+          <div style="display:grid;gap:14px">
+            <div class="out"><div class="ohead"><span class="ot">Computed footprint</span><button class="btn xs" id="szCsv">Copy CSV</button></div>
+              <div style="padding:15px"><div class="statgrid" id="szStats"></div><div id="szNotes" style="display:grid;gap:7px;font-size:12.5px;color:var(--ink2);margin-top:12px"></div></div>
+            </div>
+            <div class="out"><div class="ohead"><span class="ot">Component breakdown</span></div>
+              <div class="tw" style="border:0;border-radius:0;max-height:300px"><table class="t" id="szTable"></table></div>
+            </div>
+            <div class="chgrid">
+              <div class="chart"><h4><span class="led m"></span>Resource totals by form factor</h4><canvas id="ffChart"></canvas><div class="clg" id="ffLegend"></div></div>
+              <div class="chart"><h4><span class="led i"></span>Where the resources go</h4><canvas id="brChart"></canvas><div class="clg" id="brLegend"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEPLOY -->
+<section id="deploy" data-a="lime">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">05 / DEPLOY</div><h2>The full deployment runbook.</h2>
+      <p class="sub">Nine phases from prerequisites to activated services. Tick steps as you go — progress persists in this browser.</p></div>
+    <div class="rule rv"></div>
+    <div class="card rv" style="margin-top:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div class="mono" style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)">Runbook completion</div>
+        <div class="pbar"><i id="rbBar" style="width:0%"></i></div>
+      </div>
+      <div class="mono" id="rbPct" style="font-size:13px;font-weight:600">0 / 0 steps</div>
+      <button class="btn sm" id="rbReset">Reset progress</button>
+      <button class="btn sm" id="rbMd">Export Markdown</button>
+    </div>
+
+    <div class="grid2 rv" style="margin-top:16px">
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Network &amp; DNS prerequisites</h3>
+        <div class="tw" style="margin-top:12px"><table class="t"><thead><tr><th>Item</th><th>Requirement</th></tr></thead><tbody>
+          <tr><td>FQDNs</td><td>Three, pre-created: <code>sspi.&lt;domain&gt;</code> (installer), <code>ssp.&lt;domain&gt;</code> (instance), <code>ssp-msg.&lt;domain&gt;</code> (messaging)</td></tr>
+          <tr><td>Service pool order</td><td>SSP instance FQDN = <b>first</b> IP of service pool; messaging FQDN = <b>second</b> IP</td></tr>
+          <tr><td>Subnet</td><td>Single subnet, two pools (nodes + services). /27 covers full scale; VLAN-backed preferred, NSX overlay supported</td></tr>
+          <tr><td>Latency</td><td>Installer↔SSP ≤ 10 ms · SSP↔transport nodes ≤ 150 ms · VM↔storage ≤ 10 ms</td></tr>
+          <tr><td>Topology</td><td>Flat L2 (all in management) or routed L3 (installer in mgmt, instance in workload domain)</td></tr>
+          <tr><td>DRS</td><td><b>Required ON.</b> Disabling DRS deletes resource pools and breaks scale-out/upgrade — snapshot the pool tree first if you must</td></tr>
+          <tr><td>Storage</td><td>Shared datastores in the storage policy; SDRS not supported; vSphere HA strongly recommended</td></tr>
+          <tr><td>Gotcha</td><td>Deployment fails if the SSP subnet and the NSX TEP subnet share the same VLAN</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Firewall ports (management ↔ workload)</h3>
+        <div class="tw" style="margin-top:12px;max-height:330px"><table class="t"><thead><tr><th>Source → Destination</th><th>Port</th><th class="hs">Purpose</th></tr></thead><tbody id="portTable"></tbody></table></div>
+        <p style="font-size:11.5px;color:var(--mute);margin-top:10px">Full matrix: <span class="mono">ports.broadcom.com/home/VMware-vDefend</span>. Malware Prevention in connected mode also needs Lastline cloud access.</p>
+      </div>
+    </div>
+
+    <div class="rb rv" style="margin-top:16px">
+      <div class="rbnav" id="rbNav"></div>
+      <div id="rbBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- JOURNEY -->
+<section id="journey" data-a="amber">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">06 / SECURITY JOURNEY</div><h2>DFW 1-2-3-4.</h2>
+      <p class="sub">The prescriptive segmentation workflow introduced in SSP 5.1 — from assessment to application micro-segmentation, driven by a CMDB CSV import.</p></div>
+    <div class="rule rv"></div>
+    <div class="journey rv" style="margin-top:22px" id="jCards"></div>
+    <div class="jdetail rv" id="jDetail"></div>
+    <div class="card rv" style="margin-top:14px;padding:20px">
+      <h3 style="font-size:18px">The five-scope hierarchy (max depth 5)</h3>
+      <p style="font-size:13px;color:var(--mute);margin-top:8px;max-width:80ch">The CSV import maps your CMDB into inventory assets. Each VM receives up to five tags denoting its place in the hierarchy; partial hierarchies (fewer scopes) are supported for apps that span zones.</p>
+      <div class="hier">
+        <span class="h">Region · IN</span><span class="a">→</span>
+        <span class="h">Zone · Orange-DC</span><span class="a">→</span>
+        <span class="h">Environment · Prod / Dev</span><span class="a">→</span>
+        <span class="h">Application · CRM-P</span><span class="a">→</span>
+        <span class="h">Tier · web / app / db</span>
+      </div>
+      <p style="font-size:12.5px;color:var(--mute);margin-top:12px">SSP 5.2.1 re-architected the segmentation analysis engine: <b>4×–9× faster</b> CSV import/processing depending on file size and object count. Segmentation score weightage evolved from 5.1 to 5.2 — re-run assessment after upgrading.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SWITCHOVER -->
+<section id="switchover" data-a="red">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">07 / NAPP → SSP</div><h2>The one-way switchover.</h2>
+      <p class="sub">NAPP support ends May 2026. Once an NSX Manager is onboarded to SSP, NAPP can never be re-enabled on that instance — even after offboarding.</p></div>
+    <div class="rule rv"></div>
+    <div class="card rv" style="margin-top:22px;padding:20px;border-color:#F5C6C6;background:linear-gradient(120deg,#FEF2F2,var(--paper))">
+      <h3 style="font-size:18px;display:flex;align-items:center;gap:9px"><span class="led e"></span>Irreversible — plan before you start</h3>
+      <p style="font-size:13.5px;color:var(--ink2);margin-top:9px;max-width:82ch">Per the official Switchover Guide, you transition by <b>deactivating all NAPP features first</b>, then deploying SSP and onboarding the NSX Manager. There is no path back. NAPP is also unsupported on VCF 9.0+, so SSP is the only option there.</p>
+      <div class="grid3" style="margin-top:14px" id="swSteps"></div>
+      <p style="font-size:12px;color:var(--mute);margin-top:12px">Official guide: <span class="mono">techdocs.broadcom.com → vDefend → NSX Application Platform 4.2 → Switchover Guide</span> (linked in §Docs).</p>
+    </div>
+  </div>
+</section>
+
+<!-- DAY 2 -->
+<section id="day2" data-a="blue">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">08 / DAY-2</div><h2>Operate it safely.</h2>
+      <p class="sub">Upgrade order, backup/restore, scale-out, certificates, connection modes and the power sequence.</p></div>
+    <div class="rule rv"></div>
+    <div class="grid2 rv" style="margin-top:22px">
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Upgrade order (5.2+)</h3>
+        <p style="font-size:13px;color:var(--mute);margin-top:8px">Starting with SSP 5.2, the <b>Installer must be upgraded first</b>, before uploading a new SSP package and upgrading the instance.</p>
+        <div id="upOrder" style="margin-top:13px;display:grid;gap:7px"></div>
+        <p style="font-size:12px;color:var(--mute);margin-top:11px">5.2.1 known issue: installer 5.2.0→5.2.1 precheck can fail on a legacy expired kubelet certificate — workaround in <b>KB 463364</b>. Do not delete old MPS OVA templates from the content library before a detonation upgrade.</p>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Backup, restore &amp; scale</h3>
+        <div id="d2List" style="margin-top:12px;display:grid;gap:9px"></div>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Connection modes &amp; air-gap</h3>
+        <div id="modeList" style="margin-top:12px;display:grid;gap:9px"></div>
+      </div>
+      <div class="card" style="padding:19px">
+        <h3 style="font-size:18px">Security &amp; compliance posture</h3>
+        <div id="secList" style="margin-top:12px;display:grid;gap:9px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ISSUES -->
+<section id="issues" data-a="red">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">09 / KNOWN ISSUES</div><h2>The 5.2.1 issue matrix.</h2>
+      <p class="sub">Known issues from the official release notes plus the most common deployment/platform faults — searchable, with workarounds and KB references.</p></div>
+    <div class="rule rv"></div>
+    <div class="rv" style="margin-top:20px">
+      <div class="tfilter">
+        <div class="search" style="max-width:340px">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/></svg>
+          <input id="tQ" placeholder="Search symptoms, KB numbers…" autocomplete="off">
+        </div>
+        <div id="tCats" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+      </div>
+      <div id="tList"></div>
+      <div class="empty" id="tEmpty" hidden><b>Nothing matches</b>Try “kubelet”, “Kafka”, “SFTP” or “VLAN”.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DOCS -->
+<section id="docs" data-a="violet">
+  <div class="wrap">
+    <div class="shead rv"><div class="n">10 / OFFICIAL DOCS</div><h2>Broadcom sources.</h2>
+      <p class="sub">Every figure on this page traces to these pages. Verify your exact build against them before production.</p></div>
+    <div class="rule rv"></div>
+    <div class="docgrid rv" style="margin-top:22px" id="docGrid"></div>
+    <div class="refgrid rv" style="margin-top:16px" id="refGrid"></div>
+    <div class="cta rv">
+      <span class="eyebrow">Ready to build</span>
+      <h2 style="margin-top:13px">Take the plan into your change record.</h2>
+      <p>Export the sizing JSON, the component CSV and the Markdown runbook — then run the installer pre-checks and clear every failure before deploying the instance.</p>
+      <div style="display:flex;gap:11px;margin-top:22px;flex-wrap:wrap;position:relative">
+        <a href="#sizing" class="btn pri">Open the calculator<span class="sh"></span></a>
+        <button class="btn" id="ctaExport">Download all artifacts</button>
+        <a href="#docs" class="btn">Official docs</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fc fb">
+        <div class="brand" style="gap:11px;color:var(--ink)">
+          <span class="mark" style="width:37px;height:37px"><svg viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V5z"/><path d="M7 10l2.2 2.2L13.5 8"/></svg></span>
+          <span><b style="font-size:20px">vDefend SSP</b><i style="color:var(--mute)">SECURITY SERVICES PLATFORM · 5.2.1</i></span>
+        </div>
+        <p>Interactive reference for VMware vDefend Security Services Platform. Sizing and release data sourced from Broadcom TechDocs (SSP 5.2 system requirements, 5.2.1 release notes). Planning aid — not a substitute for official documentation.</p>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><span class="chip ok"><span class="led"></span> Reference live</span><span class="chip vi">5.2.1 · Nov 2026</span></div>
+      </div>
+      <div class="fc"><h5>Plan</h5><a href="#sizing">Sizing calculator</a><a href="#deploy">Network &amp; DNS prereqs</a><a href="#deploy">Firewall ports</a><a href="#deploy">Deployment runbook</a></div>
+      <div class="fc"><h5>Understand</h5><a href="#overview">NAPP vs SSP</a><a href="#arch">Architecture</a><a href="#services">Service catalogue</a><a href="#journey">Security Journey</a></div>
+      <div class="fc"><h5>Operate</h5><a href="#day2">Upgrade order</a><a href="#day2">Backup &amp; restore</a><a href="#day2">Air-gap modes</a><a href="#issues">Known issues</a></div>
+      <div class="fc"><h5>Sources</h5><a href="#docs">TechDocs links</a><a href="#docs">KB articles</a><a href="#docs">Ports &amp; protocols</a><a href="#switchover">Switchover guide</a></div>
+    </div>
+    <div class="word" aria-hidden="true">vDEFEND SSP</div>
+    <div class="fbot"><span>Security Services Platform reference · verify against your exact build</span><span style="margin-left:auto">Installer 25947819 · SSP 25904945 · NDR Sensor 25649484 · Sandbox 25607725</span></div>
+  </div>
+</footer>
+
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cbox"><input id="cmdIn" placeholder="Jump to a section or run a command…" autocomplete="off" spellcheck="false"><div class="clist" id="cmdList"></div></div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function safe(fn,name){try{fn();}catch(e){if(window.console)console.error('[ssp] '+name+':',e);}}
+function copyObj(o){return JSON.parse(JSON.stringify(o));}
+var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var ICON={
+ shield:'<path d="M10 2.5l6 2.4v5c0 4-2.6 6.6-6 7.6-3.4-1-6-3.6-6-7.6v-5z"/><path d="M7.4 10l1.9 1.9 3.5-3.6"/>',
+ eye:'<path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/>',
+ bolt:'<path d="M11 2L4 11h5l-1 7 7-9h-5z"/>',
+ bug:'<circle cx="10" cy="11" r="4.5"/><path d="M10 6.5V4M6 8L4 6M14 8l2-2M5.5 11H3M17 11h-2.5M6 14l-2 2M14 14l2 2"/>',
+ net:'<circle cx="10" cy="4" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="16" cy="15" r="2"/><path d="M10 6v4M10 10L4.8 13.4M10 10l5.2 3.4"/>',
+ server:'<rect x="3" y="4" width="14" height="5" rx="1"/><rect x="3" y="11" width="14" height="5" rx="1"/><path d="M6 6.5h.01M6 13.5h.01"/>',
+ chip:'<rect x="5" y="5" width="10" height="10" rx="2"/><path d="M8 2v3M12 2v3M8 15v3M12 15v3M2 8h3M2 12h3M15 8h3M15 12h3"/>',
+ ai:'<path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M5 5l2 2M13 13l2 2M15 5l-2 2M7 13l-2 2"/><circle cx="10" cy="10" r="3"/>',
+ check:'<path d="M4 10.4l3.8 3.8L16 5.8"/>',
+ globe:'<circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2 2.2 3 4.8 3 7.5s-1 5.3-3 7.5c-2-2.2-3-4.8-3-7.5s1-5.3 3-7.5z"/>',
+ copy:'<rect x="6.5" y="6.5" width="10" height="11" rx="2"/><path d="M13.5 6.5v-2a2 2 0 00-2-2h-6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
+ down:'<path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 16h12"/>',
+ clock:'<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4.4l3 1.8"/>',
+ doc:'<path d="M5 2.5h7l3 3v12H5z"/><path d="M12 2.5v3h3M7.5 9h5M7.5 12h5"/>',
+ lock:'<rect x="4.5" y="8.5" width="11" height="8" rx="2"/><path d="M7 8.5V6a3 3 0 016 0v2.5"/>'
+};
+function svg(k,w){w=w||16;return '<svg viewBox="0 0 20 20" width="'+w+'" height="'+w+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+(ICON[k]||ICON.bolt)+'</svg>';}
+
+safe(function(){
+  if(!('IntersectionObserver' in window)||RM)return;
+  var io=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){e.target.classList.add('anim');io.unobserve(e.target);}});},{threshold:.06,rootMargin:'0px 0px -30px 0px'});
+  $$('.rv').forEach(function(el){io.observe(el);});
+},'reveal');
+
+var Sound={on:true,ctx:null,g:null,
+ init:function(){if(this.ctx)return;try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.ctx=new A();this.g=this.ctx.createGain();this.g.gain.value=.05;this.g.connect(this.ctx.destination);}catch(e){}},
+ tone:function(f,d,t,v){if(!this.on)return;this.init();if(!this.ctx)return;if(this.ctx.state==='suspended'){try{this.ctx.resume();}catch(e){}}
+  var n=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,n);
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v||1,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+  o.connect(g);g.connect(this.g);o.start(n);o.stop(n+d+.03);},
+ tick:function(){this.tone(940,.05,'triangle',.42);},click:function(){this.tone(560,.06,'square',.28);},
+ ok:function(){var s=this;this.tone(700,.12,'sine',.8);setTimeout(function(){s.tone(1050,.2,'sine',.55);},90);},
+ err:function(){this.tone(190,.22,'sawtooth',.42);},open:function(){this.tone(450,.09,'sine',.42);}};
+safe(function(){var b=$('#soundBtn');b.addEventListener('click',function(){
+  Sound.on=!Sound.on;b.classList.toggle('on',Sound.on);b.setAttribute('aria-pressed',String(Sound.on));
+  b.title=Sound.on?'Sound on — click to mute':'Sound muted — click to enable';
+  var w=b.querySelector('.wv');if(w)w.style.opacity=Sound.on?'1':'.2';
+  if(Sound.on){Sound.init();Sound.click();}
+  toast(Sound.on?'Sound enabled':'Sound muted',Sound.on?'Interface audio is on.':'Everything is quiet now.','info');});},'sound');
+
+function toast(title,sub,kind,undo){
+  var host=$('#toasts');if(!host)return;
+  var el=document.createElement('div');el.className='toast '+(kind||'ok');
+  el.innerHTML='<div class="ti3">'+svg(kind==='err'?'bolt':kind==='info'?'globe':'check',14)+'</div><div class="tm">'+esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+(undo?'<button class="btn xs">Undo</button>':'')+'<div class="bar"></div>';
+  host.appendChild(el);var done=false;
+  function kill(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},300);}
+  var t=setTimeout(kill,6000);
+  if(undo)el.querySelector('button').addEventListener('click',function(){clearTimeout(t);undo();kill();});
+  el.addEventListener('click',function(e){if(e.target.tagName!=='BUTTON'){clearTimeout(t);kill();}});
+  while(host.children.length>4)host.removeChild(host.firstChild);
+}
+function copyText(t,msg){
+  function ok(){Sound.ok();toast(msg||'Copied','On your clipboard.','ok');}
+  function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){toast('Copy failed','Select the text manually.','err');}document.body.removeChild(ta);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+}
+function download(name,text,mime){
+  try{var b=new Blob([text],{type:mime||'text/plain;charset=utf-8'});var u=URL.createObjectURL(b);
+    var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();
+    document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},1500);
+    Sound.ok();toast('Downloaded '+name,'Saved to your device.','ok');}
+  catch(e){Sound.err();toast('Download blocked','Your browser refused the file.','err');}
+}
+
+/* ---------- data ---------- */
+var TIMELINE=[
+ ['5.0','March 2025','Successor to NAPP launches. Rebuilt microservices platform, segmentation score report, application-category policy recommendations.','#6D28D9','First GA'],
+ ['5.1','October 2025','Guided Security Journey: DFW 1-2-3-4 phased workflow, CMDB CSV hierarchy import, infrastructure & environment segmentation.','#D926A9','DFW 1-2-3-4'],
+ ['5.2','with VCF 9.1.1','Two-node Medium form factor introduced; installer-first upgrade order; full air-gapped malware prevention (on-prem sandbox).','#0D9488','2-node option'],
+ ['5.2.0.1','Express patch','Stability-focused express patch on the 5.2.0 line. Required stepping stone for some AI Assistant remediation fixes.','#D97706','Express patch'],
+ ['5.2.1','Nov 21, 2026','Single-controller Medium (25% fewer vCPU, ~22% less RAM), 4–9× faster segmentation analysis, eMudhra CA security fix, Azure OpenAI for AI Assistant Firewall.','#DC2626','Installer 25947819 · SSP 25904945']
+];
+var NAPP=[
+ ['Lifecycle','Deprecated by May 2026','Successor; recommended platform for vDefend services'],
+ ['Kubernetes base','NAPP-AA on vSphere Supervisor (VKS)','Self-contained vanilla Kubernetes via SSP Installer'],
+ ['Licensing','Requires a VKS license','No additional license for the platform itself'],
+ ['Load balancer','HAProxy or AVI (DIY)','MetalLB built in'],
+ ['Air-gap','Manual steps (local Harbor registry)','Fully supported; on-prem sandbox for malware detonation'],
+ ['Backup / restore','Not available','Available for installer and platform'],
+ ['Lifecycle owner','NSX Manager','Decoupled — SSP Installer (separate LCM appliance)'],
+ ['Networks','Management + Workload + VIP (3)','Single flat network supported'],
+ ['VCF 9.0+','Not supported','Only option'],
+ ['Reversibility','Can transition to SSP','Cannot transition back to NAPP']
+];
+var PILLARS=[
+ ['SSP Installer','chip','#6D28D9','OVA lifecycle appliance. Runs a management Kubernetes cluster (CAPI/CAPV, cert-manager, depot, local Harbor registry), bootstraps the instance, runs machine health checks. Never power it off after deployment.','1 installer : 1 instance : 1 NSX cluster'],
+ ['SSP Instance','server','#D926A9','Self-contained Kubernetes workload cluster: controllers + workers hosting core microservices (messaging/Kafka, metrics, analytics, database, event storage). MetalLB LB, VMware CSI, Contour/Envoy ingress.','Scale-out is irreversible — no scale-in'],
+ ['Core services','net','#0D9488','Platform microservices that security features consume. Scale out to more workers as flow ingestion grows; use the SSP sizer (KB 388027) to plan worker count before deploying.','Size from flow rate, not guesswork']
+];
+var ARCH_NOTES=[
+ ['Placement topologies','globe','#6D28D9','Flat L2: installer + instance on the management network. Routed L3: installer in management, instance in a workload-domain network. With multiple NSX instances, deploy one installer+instance pair per NSX Manager cluster — all in management, or instances co-located with their workload domains.'],
+ ['What runs where','server','#D926A9','Installer = management cluster + registry + CLI tooling. Instance = controllers (K8s control plane) + workers (security microservices). NSX Manager is onboarded to the instance; ESX hosts run DFW/IDS and guest-introspection; Edges enforce gateway MPS; NDR Sensors tap physical traffic; the on-prem sandbox detonates files in air-gapped mode.']
+];
+var SERVICES=[
+ ['Intelligence','Security Intelligence','eye','#6D28D9','Flow visualization (Security Explorer), posture & segmentation scores, blast-radius analysis, policy recommendations, AD-server detection, risky-protocol/obsolete-OS lists.','vDefend license on onboarded NSX; ≥2 workers (Medium) / ≥4 (Large)','DFW policy planning'],
+ ['Intelligence','Rule Analysis','doc','#8B5CF6','Analyzes existing DFW rules for redundancy, shadowing and hygiene; activate, initiate, review results, delete.','vDefend license','DFW rule hygiene'],
+ ['Intelligence','Security Assessment & Segmentation Score','shield','#D926A9','Segmentation + ATP scores, blast radius, security assessment reports; weightage evolved 5.1→5.2; 5.2.1 engine is 4–9× faster on CSV analysis.','Included with Security Intelligence','Zero-trust measurement'],
+ ['Detection','Network Traffic Analysis (NTA)','eye','#0D9488','Suspicious-traffic detectors with exclusions, overview dashboard, event analysis, flow prioritization ranking.','vDefend ATP add-on','East-west behavioral detection'],
+ ['Detection','Network Detection & Response (NDR)','bolt','#DC2626','Correlates detections into campaigns with impact scores and blueprints; custom signatures; SIEM integration; connected or disconnected (air-gapped) activation.','vDefend ATP add-on','Campaign-level threat hunting'],
+ ['Detection','NDR Sensor','net','#D97706','Physical/virtual sensor appliance for traffic beyond the virtual fabric; register via token, onboard to SSP, monitor health, upgrade/offboard.','NDR sensor licensing per docs','Physical-network visibility'],
+ ['Prevention','Malware Prevention — Distributed','bug','#DC2626','File + fileless detection on VMs via guest-introspection thin agents and a distributed MPS service VM; profiles, exclusions, DFW rules.','vDefend ATP; GI drivers on guests','East-west file/process blocking'],
+ ['Prevention','Malware Prevention — Gateway','bug','#D926A9','Malware analysis at the gateway firewall (Edge); rules inspect north-south files; on-prem sandbox for air-gapped detonation in 5.2+.','vDefend ATP; Edge capacity','North-south file blocking'],
+ ['Prevention','Bare Metal Security','server','#0D9488','Extends DFW to bare-metal servers: BMS installer, registration tokens, SELinux distro support, groups/rules, rule stats, offboarding.','vDefend license','DFW beyond the hypervisor'],
+ ['AI','AI Assistant — Threat Defense','ai','#8B5CF6','Investigates suspicious-traffic events and campaigns; cloud account + bundle management; quota and privacy controls. Chrome extension deprecated (support ends Mar 31 2027).','Cloud account; AI bundle via vTIS','Assisted investigation'],
+ ['AI','AI Assistant — Firewall','ai','#D926A9','Chat-driven firewall operations; 5.2.1 adds Microsoft Azure AI Cloud – OpenAI LLM support via AI Bundle from vTIS; manual bundle management for restricted estates.','Cloud account or manual bundles','Assisted policy ops'],
+ ['Platform','vDefend Threat Intelligence Service (vTIS)','globe','#2563EB','Portal for threat-intel and AI bundles; manual download (or Python script) and upload for air-gapped estates; assign IDS signature sets to endpoints.','Connected or manual bundle flow','Signature & intel supply chain'],
+ ['Platform','Metrics, Alarms & Dashboards','clock','#0D9488','Metrics APIs for DFW, gateway FW, IDS/IPS and NDR sensors; alarm definitions; system dashboard; host & security-infrastructure capacity monitoring.','Included','Operational telemetry']
+];
+var PORTS=[
+ ['SSP Installer → Workload vCenter','TCP 443','vCenter API'],
+ ['SSP Installer → Workload ESXi hosts','TCP 443','SSP VM deployment'],
+ ['SSP Installer → SSP node pool','TCP 22','Pre-check VM deployment'],
+ ['SSP Installer → SSP node pool','TCP 6443','Kubernetes cluster API'],
+ ['SSP Installer → DNS / NTP','UDP 53 / 123','Resolution & time'],
+ ['SSP Installer → SFTP server','TCP 22','Config backup'],
+ ['SSP node pool → Workload vCenter','TCP 443','vSphere CSI'],
+ ['SSP node pool → Workload NSX','TCP 443','NSX onboarding'],
+ ['SSP node pool → SSP Installer','TCP 443','Installer registry access'],
+ ['SSP node pool → LDAP','TCP 389/636','Remote authentication'],
+ ['SSP node pool → Syslog','UDP 514','Log forwarding'],
+ ['SSP service pool → Workload NSX','TCP 1234 / 1235','NSX mgmt & control plane'],
+ ['Workload NSX → SSP service pool','TCP 443','SSP inbound ingress'],
+ ['Workload NSX → SSP service pool','TCP 9092','SSP inbound Kafka']
+];
+var PHASES=[
+ {title:'Prerequisites & interoperability',dur:'before anything',color:'#2563EB',desc:'Every requirement here is validated by installer pre-checks. Clear them first.',steps:[
+  {t:'Confirm NSX 4.2.3+ and vSphere 8.0 U3 / 9.0–9.1',d:'SSP requires NSX 4.2+ (4.2.3+ recommended; see interop KB 414369) and vCenter 8.0 U3, 9.0/9.0.1/9.0.2 or 9.1.'},
+  {t:'Verify vDefend licensing on the NSX to be onboarded',d:'Platform deploy needs no license; feature activation needs the vDefend add-on (ATP for NDR/MPS). A keyless integrated evaluation period is available.'},
+  {t:'Enable DRS (and HA) on the target vSphere cluster',d:'DRS must stay on — disabling it deletes the resource pools SSP relies on for scale-out/upgrade. Snapshot the pool tree before any temporary disable.'},
+  {t:'Prepare shared storage + storage policy',d:'All eligible datastores shared, read/write from every host; SDRS unsupported; VM↔storage latency ≤10 ms; RAID/vSAN HA recommended.'},
+  {t:'Create the three FQDNs in DNS',d:'<code>sspi</code>, <code>ssp</code>, <code>ssp-msg</code>. Instance FQDN = first service-pool IP; messaging = second. Forward and reverse.'},
+  {t:'Allocate node + service IP pools on one subnet',d:'Use the official pool table (Medium 1c: 5+5; Large 3c/4w: 9+5; XL 3c/8w: 13+7 … up to 22+11). Pre-check fails below minimum.'},
+  {t:'Open the firewall matrix',d:'Installer→vCenter/ESXi 443, node pool 22/6443, service pool→NSX 1234/1235, NSX→service pool 443/9092, DNS/NTP/SFTP/LDAP/syslog. See ports.broadcom.com.'},
+  {t:'Keep SSP subnet off the NSX TEP VLAN',d:'Deployment fails when the SSP subnet and NSX TEP subnet share a VLAN — a documented platform error.'},
+  {t:'Run the SSP sizer (KB 388027)',d:'Plan worker count from flow ingestion before deploying; scale-out later is irreversible.'}
+ ]},
+ {title:'Deploy the SSP Installer OVA',dur:'~30 min',color:'#6D28D9',desc:'The permanent lifecycle appliance. One installer manages one instance.',steps:[
+  {t:'Download the installer OVA from the Broadcom Support Portal',d:'Match the 5.2.1 build (Installer 25947819). Verify checksum.'},
+  {t:'Deploy OVF Template in vSphere',d:'Place it on the infrastructure management network; set name/location; accept OVF details.'},
+  {t:'Set OVA properties',d:'Hostname/FQDN, static IP, gateway, DNS, NTP, admin password. DNS must already resolve the FQDN.'},
+  {t:'Power on and wait for full boot',d:'The management cluster (CAPI/CAPV, cert-manager, depot, Harbor registry) initializes.'},
+  {t:'Access the installer UI and accept the EULA',d:'Use the FQDN and credentials set during OVA deployment; use the Admin username.'}
+ ]},
+ {title:'Upload the SSP package',dur:'network-bound',color:'#8B5CF6',desc:'The platform tar bundle carries the binaries for the instance.',steps:[
+  {t:'Download the SSP platform package',d:'From the Broadcom portal, matching the installer line (5.2.1 → SSP 25904945).'},
+  {t:'Upload the tar bundle in the installer',d:'Package Management → Configure Deployment Packages → Upload. Duration depends on bandwidth.'},
+  {t:'Verify the package appears as available',d:'Only then start the instance workflow.'}
+ ]},
+ {title:'Configure the instance (Phase 1)',dur:'~15 min',color:'#D926A9',desc:'The deployment wizard: identity, form factor, vCenter, network.',steps:[
+  {t:'Name the instance and select the SSP version',d:'Choose Advanced for production; pick the worker count from your sizer result.'},
+  {t:'Set instance + messaging FQDNs and admin/audit passwords',d:'Remember: instance FQDN maps to the first service-pool IP, messaging to the second.'},
+  {t:'Connect the vCenter',d:'FQDN + credentials + upload the vCenter SSL certificate; Connect Now.'},
+  {t:'Select datacenter / cluster / datastore',d:'The DRS-enabled cluster with your shared-storage policy.'},
+  {t:'Select VDS + portgroup and enter the subnet CIDR',d:'Then define the node IP pool and service IP pool inside it.'},
+  {t:'Enter DNS/NTP and search domains',d:'Comma-separated for multiple entries.'}
+ ]},
+ {title:'Pre-checks (Phase 2)',dur:'~10 min',color:'#D97706',desc:'The installer validates everything. Fix every failure before deploying.',steps:[
+  {t:'Run Pre-Check',d:'Validates inputs, connectivity, pool sizes, vCenter privileges and cluster state.'},
+  {t:'Resolve failures',d:'Minimum IP counts, DNS resolution, vCenter certificate trust, DRS/resource-pool state, storage policy eligibility.'},
+  {t:'Re-run until clean',d:'Export/record the result for the change record.'}
+ ]},
+ {title:'Deploy the instance (Phase 3)',dur:'~30–40 min',color:'#16A34A',desc:'Automated: content library, templates, controllers, workers, resource pool.',steps:[
+  {t:'Start deployment',d:'Installer creates a content library in vCenter and pushes the SSP template.'},
+  {t:'Controllers and workers deploy from the template',d:'A resource pool is created to hold the SSP VMs; machine health checks run continuously.'},
+  {t:'Note the instance FQDN/IP shown on completion',d:'Home page shows instance details and health.'},
+  {t:'Do NOT power off the installer',d:'It is the permanent LCM appliance — upgrades, scale-out, health checks and backup all depend on it.'}
+ ]},
+ {title:'Onboard NSX & activate features',dur:'~30 min',color:'#0D9488',desc:'Connect the platform to the NSX Manager cluster and light up services.',steps:[
+  {t:'Onboard the NSX Manager from the SSP UI',d:'Connected mode (cloud) or Disconnected mode (air-gapped). Force-onboard exists for recovery scenarios.'},
+  {t:'Confirm licensing / evaluation',d:'vDefend add-on on the NSX; or activate the integrated keyless evaluation period.'},
+  {t:'Activate Security Intelligence',d:'Needs ≥2 workers (Medium) / ≥4 (Large). Configure flow collection and private IP ranges.'},
+  {t:'Activate NTA / NDR',d:'Enable detectors; NDR in connected or disconnected mode; configure SIEM integration.'},
+  {t:'Activate Malware Prevention',d:'Prepare NSX (GI drivers on guests for distributed; Edge capacity for gateway); deploy MPS SVM; profiles + rules. Air-gapped: activate on-prem sandbox.'},
+  {t:'Optionally activate Rule Analysis, Bare Metal Security, AI Assistant',d:'Each has its own activation workflow and prerequisites in the docs.'}
+ ]},
+ {title:'Harden & configure day-2',dur:'~1–2 hrs',color:'#DC2626',desc:'Make it recoverable and auditable before production traffic.',steps:[
+  {t:'Configure installer + platform backup to SFTP',d:'Separate targets/paths; encryption; retention. Test a restore (including restore-on-new-datastore).'},
+  {t:'Replace/import certificates',d:'SSP ingress certificate, web-proxy certificates, CA bundle; TLS 1.2/1.3 only — SHA1/MD5/3DES/1024-bit rejected.'},
+  {t:'Configure authentication providers + RBAC',d:'LDAP/enterprise IdP; platform roles; local-user password policy; GRUB reset procedure documented.'},
+  {t:'Add syslog + proxy settings',d:'Remote syslog for platform; proxy for connected-mode cloud access if required.'},
+  {t:'Review alarms & capacity dashboards',d:'Host capacity, security-infrastructure capacity, IDS/IPS turbo-mode eligibility.'},
+  {t:'Record the power sequence',d:'Installer and platform VMs have a documented power-on/off order — follow it during maintenance.'}
+ ]},
+ {title:'Run the Security Journey',dur:'weeks, phased',color:'#D926A9',desc:'DFW 1-2-3-4: assess → infrastructure → environments → applications.',steps:[
+  {t:'Phase 1 — Security assessment',d:'Generate the segmentation report; understand blast radius and score; review recommendations.'},
+  {t:'Phase 2 — Secure shared infrastructure',d:'Import infrastructure CSV (AD servers etc.), detect services, publish infrastructure groups + policies.'},
+  {t:'Phase 3 — Secure environments/zones',d:'Environment-pair monitoring, recommendations, exception policies.'},
+  {t:'Phase 4 — Secure applications',d:'CMDB hierarchy import → inventory assets → ring-fencing or micro-segmentation; publish and monitor leaks.'},
+  {t:'Day-2 monitoring',d:'Policy monitoring, network-leak watch, ignored-server management, re-run recommendations as apps scale.'}
+ ]}
+];
+var JOURNEY=[
+ ['1','Assess','Security assessment & segmentation score — understand posture and blast radius before writing a single rule.','#6D28D9','Generate the assessment report, review segmentation + ATP scores, interpret blast radius, identify risky protocols and obsolete OSes. Re-run after upgrades (weightage changed 5.1→5.2; 5.2.1 engine is 4–9× faster).'],
+ ['2','Infrastructure','Secure shared infrastructure services first — AD, DNS, NTP and friends.','#0D9488','Prepare the infrastructure CSV, define the hierarchy, detect servers (AD service absorption + deferred classification), publish infrastructure groups and DFW/IDS policies, verify tags in NSX Manager.'],
+ ['3','Environments','Segment zones/environments with controlled exceptions.','#D97706','Monitor environment pairs, run recommendations for pairs, configure exception policies for legitimate inter-zone flows.'],
+ ['4','Applications','Ring-fence or micro-segment applications.','#D926A9','Import the CMDB hierarchy (Region→Zone→Environment→Application→Tier), publish inventory assets, review proposed rules, publish policies, execute tag removals, monitor leaks and ignored servers.']
+];
+var SWSTEPS=[
+ ['1 · Deactivate NAPP features','Turn off every NAPP-hosted feature on the NSX instance first — this is the documented entry condition for the switchover.'],
+ ['2 · Deploy SSP','Install the SSP Installer, deploy an instance sized for your estate, and validate health.'],
+ ['3 · Onboard NSX to SSP','Onboard the same NSX Manager cluster. From this point NAPP can never be re-enabled on it — even after offboarding.']
+];
+var UPORDER=[
+ ['1','SSP Installer','Must be upgraded FIRST (5.2+). 5.2.0→5.2.1 precheck may flag a legacy kubelet cert — KB 463364.'],
+ ['2','Upload new SSP package','Then upload the new platform package to the upgraded installer.'],
+ ['3','Upgrade the SSP instance','Platform upgrade workflow; manage add-on bundles afterwards.'],
+ ['4','Feature / sensor upgrades','NDR, MPS, NTA, NDR Sensors and BMS add-ons have their own upgrade paths. Keep old MPS OVA templates in the content library.']
+];
+var D2=[
+ ['Backup & restore','Installer backup/restore and platform backup/restore are separate. Restore-on-a-new-datastore and full instance restore are documented. Test quarterly.'],
+ ['Scale out workers','Add workers via the installer; append IPs to the pools (non-contiguous allowed). Scale-out is irreversible — there is no scale-in.'],
+ ['Scale out core services','Core microservices can spread to more workers as flow rate grows; manage data storage alongside.'],
+ ['vSAN stretched clusters','Supported deployment path with its own documented procedure.'],
+ ['Power sequence','Follow the documented power-on/off order for installer and platform VMs during maintenance.'],
+ ['Support bundles','Installer and platform support bundles; special collection paths when the UI is unresponsive.']
+];
+var MODES=[
+ ['Connected mode','SSP shares telemetry with Broadcom cloud services (threat intel, NDR correlation, malware cloud analysis). Requires outbound access per the ports matrix.'],
+ ['Disconnected / air-gapped','Full workflow documented: local threat-intel bundles via vTIS portal (manual or Python script), NDR disconnected activation, and — since 5.2 — the entire malware-prevention pipeline runs locally with the on-prem sandbox.'],
+ ['Mode management','Connection modes can be managed after onboarding; feature compatibility per mode is published in the docs.'],
+ ['vTIS supply chain','Threat-intel and AI bundles are downloaded from the vTIS portal and uploaded to the platform; assign IDS signature sets to endpoints.']
+];
+var SEC=[
+ ['FIPS-validated crypto','OpenSSL FIPS 3.1.2 (cert #5147), BoringCrypto 1.26.4 (#4973), BouncyCastle bc-fips-2.1.2 (#4943); AI Assistant OpenSSL 3.0.7 (#4857).'],
+ ['TLS policy','TLS 1.2 / 1.3 only. SHA1, MD5, 1024-bit keys, SSL 3.0, TLS 1.0/1.1 and 3DES suites fail validation.'],
+ ['5.2.1 security fixes','Includes remediation for the compromised eMudhra CA certificate — upgrade is strongly recommended.'],
+ ['RBAC & auth','Installer and platform each support authentication providers, role-based access, local-user password management and GRUB-based reset.'],
+ ['Privilege separation','A documented privilege-separation model for the vCenter account used by the installer.'],
+ ['Login consent banner','Configurable consent banner for installer access.']
+];
+var ISSUES=[
+ ['Known · 5.2.1','Installer upgrade precheck fails: expired kubelet certificate','Upgrading installer 5.2.0→5.2.1, precheck fails at Management Cluster Health citing /var/lib/kubelet/pki/kubelet.crt expired/expiring within 14 days — a legacy cert no longer maintained after earlier upgrades.','Follow Broadcom KB 463364 workaround, then retry the upgrade.','KB 463364'],
+ ['Known · 5.2.1','Avi Operations instance deletion fails from installer UI','"[Deploy metrics] ... deployment specs not found for instance with ID" during deletion.','Wait for the authentication service to recover and the SSP cluster to stabilize before proceeding.','Issue 10558783'],
+ ['Known · 5.2.1','"Access Denied" on NSX Manager Security tab pages','SSP authentication service is down or unavailable.','Wait for auth service recovery and cluster stability.','Issue 10651007'],
+ ['Known · 5.2.1','Bare Metal servers degraded after SSP restore','Happens if BMS was deactivated and reactivated between backup and restore; DFW policy updates stop applying.','Local vDefend uninstall on the affected server, then reinstall (CLI uninstall steps in docs).','Issue 10552078'],
+ ['Known · 5.2.1','DHCP sub-interfaces lose IPs after BMS uninstall','Connectivity loss on affected sub-interfaces.','Reboot the server after uninstallation.','Issue 10550827'],
+ ['Known · 5.2.1','MPS "Rapid Down" alarm after Kafka disruption','Rapid service stays unresponsive even after Kafka connectivity returns.','Manually restart the affected Rapid service.','Issue 11025139'],
+ ['Known · 5.2.1','Intermittent MPS Service Status Down alarms','Concurrent file-submission surges overwhelm disk/network; ping responses exceed the 30 s timeout.','Reduce submission rate or add memory/disk/network resources; see KB 404586. Alarms clear as load normalizes.','KB 404586'],
+ ['Known · 5.2.1','AI Assistant false "Memory Usage High" on Threat Defense DB','cypress-postgresql-ha-pg pod nears its limit while rebuilding embedding vector indexes.','Safe to ignore — PostgreSQL reclaims memory after the rebuild.','Issue 11100234'],
+ ['Known · 5.2.1','AI Assistant "Failed to load chat" on certain events','Port Scan, SharpHound Detection, SMB Discovery Spike, SMB Brute Force events (and campaigns containing them).','No workaround at publication.','Issue 10901597'],
+ ['Known · 5.2.1','AI Assistant remediation blocked by Warning-state custom IDS signatures','"Only VALID signatures can be overridden in a Profile."','Upgrade 5.2.0→5.2.0.1 first; then set State=Exclude for Warning signatures under Signature Management → Custom Signatures and retry.','Issue 10841440'],
+ ['Fixed · 5.2.1','Windows SFTP backups fail: SSH_FX_BAD_MESSAGE','ChrootDirectory + internal-sftp on Windows OpenSSH rejects handle-based chmod during upload.','Fixed in 5.2.1 — upgrade.','Issue 10931712'],
+ ['Fixed · 5.2.1','projectcontour NXDOMAIN DNS flood','Envoy queried IPv4+IPv6 every 5 s in IPv4-only clusters; ~2 qps on a 10-node cluster.','Fixed in 5.2.1 (no functional impact, but noisy).','Issue 10863373'],
+ ['Fixed · 5.2.1','cluster-api pod crash loops / UI unavailable','cluster-api-logrotate exhausted its 256Mi limit (state file grows with short-lived pods) on ≤5.1.1.1.','Fixed in 5.2.1.','Issue 10859280'],
+ ['Fixed · 5.2.1','Flow storage exhaustion → retention under 30 days','High DNS traffic + L7 DNS rules caused poor aggregation; persistent Flow Storage Full alarms.','Fixed in 5.2.1.','Issue 10839646'],
+ ['Fixed · 5.2.1','Database storage exhaustion blocks login/password change','Background maintenance lagged clustering-job growth.','Fixed in 5.2.1.','Issue 10559177'],
+ ['Fixed · 5.2.1','Interrupted 5.2.0 upgrade leaves UI unresponsive','Post-upgrade tasks fail; licensing API calls fail; retry via UI impossible.','Fixed in 5.2.1.','Issue 10843546'],
+ ['Fixed · 5.2.1','MPS detonation upgrade fails if old OVAs removed','5.2.0.1→5.2.1 reuses the same on-prem sandbox OVA templates.','Do not delete previous OVA templates from the content library; fixed guidance in 5.2.1.','Issue 10949296'],
+ ['Deployment','Deployment fails: SSP subnet shares VLAN with NSX TEP','Documented platform error — the two must not share a VLAN.','Place SSP on a different VLAN/subnet from the NSX TEP network.','TechDocs troubleshooting'],
+ ['Deployment','Pre-check fails on IP pool minimums','Node/service pools smaller than the form-factor table requires.','Allocate at least the published minimums; allocate maximums if you plan to scale out.','System requirements'],
+ ['Platform','MetalLB / CSI / worker-node faults','Documented troubleshooting paths for MetalLB, VMware CSI driver, worker nodes, stale PVCs and persistent-volume errors.','Use the installer/platform troubleshooting sections; collect support bundles.','TechDocs troubleshooting'],
+ ['Platform','Control-plane quorum loss / etcd deadlock','Restore Kubernetes control plane after losing quorum; stuck control-plane deletion with etcd leadership deadlock.','Follow the documented recovery procedures; machine health checks run from the installer.','TechDocs troubleshooting'],
+ ['Platform','vSAN network issues block pods','New pods won\'t power on / pods stuck in Init after vSAN network problems.','Resolve the vSAN network fault; documented under platform troubleshooting.','TechDocs troubleshooting']
+];
+var DOCS=[
+ ['Release notes','SSP 5.2.1 Release Notes','What\'s new, resolved & known issues, builds (Nov 21 2026).','https://techdocs.broadcom.com/us/en/vmware-security-load-balancing/vdefend/security-services-platform/5-2/release-notes/security-services-platform-521-release-notes.html'],
+ ['Release notes','SSP 5.2.0.1 Release Notes','Express patch on the 5.2.0 line.','https://techdocs.broadcom.com/us/en/vmware-security-load-balancing/vdefend/security-services-platform/5-2/release-notes/security-services-platform-5201-release-notes.html'],
+ ['Release notes','SSP 5.2 Release Notes','Installer-first upgrade order introduced.','https://techdocs.broadcom.com/us/en/vmware-security-load-balancing/vdefend/security-services-platform/5-2/release-notes/security-services-platform-52-release-notes.html'],
+ ['Sizing','SSP 5.2 System Requirements','Form factors, per-node specs, IP pools, vSphere/network requirements, FIPS.','https://techdocs.broadcom.com/us/en/vmware-security-load-balancing/vdefend/security-services-platform/5-2/security-services-platform-installer/configuring-pre-deployment-requirements/system-requirements.html'],
+ ['Documentation hub','Security Services Platform 5.2','Full doc tree: deployment, onboarding, features, day-2, troubleshooting.','https://techdocs.broadcom.com/us/en/vmware-security-load-balancing/vdefend/security-services-platform/5-2.html'],
+ ['Switchover','NAPP → SSP Switchover Guide','Deactivate features first; one-way transition tasks.','https://techdocs.broadcom.com/us/en/vmware-security-load-balancing/vdefend/vmware-nsx-application-platform/4-2/switchover-guide%E2%80%93nsx-application-platform-to-security-services-platform/migration-tasks.html'],
+ ['KB','Interop: SSP ↔ NSX versions (KB 414369)','Known interoperability issues; NSX 4.2.3+ recommended.','https://knowledge.broadcom.com/external/article/414369'],
+ ['KB','SSP sizer tool (KB 388027)','Download & use the sizer to plan worker nodes.','https://knowledge.broadcom.com/external/article?articleNumber=388027'],
+ ['KB','Kubelet cert precheck workaround (KB 463364)','Installer 5.2.0→5.2.1 precheck failure fix.','https://knowledge.broadcom.com/external/article/463364'],
+ ['KB','MPS resource alarms (KB 404586)','Service Status Down alarm guidance.','https://knowledge.broadcom.com/external/article/404586'],
+ ['Ports','vDefend Ports & Protocols','Authoritative firewall matrix for all vDefend components.','https://ports.broadcom.com/home/VMware-vDefend'],
+ ['Downloads','Broadcom Support Portal','Installer OVA, platform packages, sensors, sandbox OVAs.','https://support.broadcom.com']
+];
+var REFS=[
+ ['Form factors (5.2)','chip',[['Medium 1c','1 ctrl + 2 workers · 48 vCPU · 174 GB · 3.23 TB'],['Medium 3c','3 ctrl + 2 workers · 64 vCPU · 222 GB · 3.26 TB'],['Large','3 ctrl + 4 workers · 96 vCPU · 350 GB · 3.6 TB'],['Extra-Large','3 ctrl + 8 workers · 160 vCPU · 606 GB · 6.12 TB']]],
+ ['Per-node specs','server',[['Installer','4 vCPU · 6 GB · 400 GB'],['Controller','4 vCPU · 8 GB · 75–77 GB'],['Worker','16 vCPU · 64 GB · 155 GB (213 GB on Medium-1c)'],['Content library','50 GB'],['PVC','2202 / 2209 / 4200 GB by form factor']]],
+ ['IP pools (min)','net',[['Medium 1c/2w','5 node + 5 service'],['Medium 3c/2w','7 + 5'],['Large 3c/4w','9 + 5'],['XL 3c/8w','13 + 7'],['Max 3c/17w','22 + 11']]],
+ ['Latency & platform','clock',[['Installer ↔ SSP','≤ 10 ms'],['SSP ↔ transport nodes','≤ 150 ms'],['VM ↔ storage','≤ 10 ms'],['vCenter','8.0 U3 / 9.0–9.1'],['NSX','4.2.3+ recommended']]],
+ ['5.2.1 builds','doc',[['Installer','25947819'],['SSP platform','25904945'],['NDR Sensor','25649484'],['On-prem Sandbox','25607725'],['Sandbox OpenVPN','25548727']]],
+ ['Key ratios','bolt',[['vCPU per core','2 (1 GHz reserved each)'],['Reservation on','+1 worker in calculations'],['Scale-out','irreversible'],['NAPP EOL','May 2026'],['Chrome ext. EOL','Mar 31 2027']]]
+];
+
+/* ---------- render static ---------- */
+safe(function(){
+  $('#timeline').innerHTML=TIMELINE.map(function(t){
+    return '<div class="tlc" style="--tc:'+t[3]+'"><div class="ver">'+esc(t[0])+'</div><div class="dt">'+esc(t[1])+'</div><p>'+esc(t[2])+'</p><div class="bld">'+esc(t[4])+'</div></div>';}).join('');
+  $('#nappTable').innerHTML=NAPP.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>';}).join('');
+  $('#pillars').innerHTML=PILLARS.map(function(p){
+    return '<button class="comp" data-pill="'+esc(p[0])+'" style="--cc:'+p[2]+'"><div class="ci">'+svg(p[1],17)+'</div><h4>'+esc(p[0])+'</h4><p>'+esc(p[3])+'</p><div class="sp">'+esc(p[4])+'</div></button>';}).join('');
+  $('#pillars').addEventListener('click',function(e){var b=e.target.closest('[data-pill]');if(!b)return;Sound.open();toast(b.getAttribute('data-pill'),'See the architecture explorer below.','info');});
+  $('#archNotes').innerHTML=ARCH_NOTES.map(function(a){
+    return '<div class="card" style="padding:19px"><h3 style="font-size:17px;display:flex;align-items:center;gap:9px"><span style="color:'+a[2]+'">'+svg(a[1],17)+'</span>'+esc(a[0])+'</h3><p style="font-size:13px;color:var(--mute);margin-top:9px">'+esc(a[3])+'</p></div>';}).join('');
+  $('#portTable').innerHTML=PORTS.map(function(p){return '<tr><td>'+esc(p[0])+'</td><td><code>'+esc(p[1])+'</code></td><td class="hs">'+esc(p[2])+'</td></tr>';}).join('');
+  $('#swSteps').innerHTML=SWSTEPS.map(function(s){return '<div class="card" style="padding:15px"><h4 style="font-size:14px">'+esc(s[0])+'</h4><p style="font-size:12.5px;color:var(--mute);margin-top:6px">'+esc(s[1])+'</p></div>';}).join('');
+  $('#upOrder').innerHTML=UPORDER.map(function(p,i){
+    return '<div style="display:grid;grid-template-columns:30px 1fr;gap:11px;align-items:start;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper2)"><div style="width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:'+['#6D28D9','#8B5CF6','#D926A9','#0D9488'][i]+';color:#fff;font-family:var(--mono);font-size:11px;font-weight:600">'+p[0]+'</div><div><div style="font-size:13.2px;font-weight:600">'+esc(p[1])+'</div><div style="font-size:11.8px;color:var(--mute)">'+esc(p[2])+'</div></div></div>';}).join('');
+  function list(el,arr,ic){$(el).innerHTML=arr.map(function(c,i){
+    var col=['#6D28D9','#D926A9','#0D9488','#D97706','#2563EB','#DC2626'][i%6];
+    return '<div style="display:flex;gap:11px;align-items:flex-start"><div style="width:28px;height:28px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;background:'+col+'14;color:'+col+';border:1px solid '+col+'33">'+svg(ic,14)+'</div><div><div style="font-size:13.2px;font-weight:600">'+esc(c[0])+'</div><div style="font-size:12.2px;color:var(--mute);margin-top:2px">'+esc(c[1])+'</div></div></div>';}).join('');}
+  list('#d2List',D2,'clock');list('#modeList',MODES,'globe');list('#secList',SEC,'lock');
+  $('#docGrid').innerHTML=DOCS.map(function(d){
+    return '<a class="doc" href="'+esc(d[3])+'" target="_blank" rel="noopener"><div class="dk2">'+esc(d[0])+'</div><h4>'+esc(d[1])+'</h4><p>'+esc(d[2])+'</p><span class="go">'+esc(d[3].replace('https://','').slice(0,52))+'… ↗</span></a>';}).join('');
+  $('#refGrid').innerHTML=REFS.map(function(r,i){
+    return '<div class="refc"><h4><span style="color:'+['#6D28D9','#D926A9','#0D9488','#D97706','#2563EB','#DC2626'][i%6]+'">'+svg(r[1],16)+'</span>'+esc(r[0])+'</h4>'+r[2].map(function(x){return '<div class="refl"><b>'+esc(x[0])+'</b><span class="mono">'+esc(x[1])+'</span></div>';}).join('')+'</div>';}).join('');
+  var T=[['5.2.1','GA Nov 21 2026'],['1+2','single-controller Medium'],['25%','fewer vCPUs in Medium-1c'],['4–9×','faster segmentation analysis'],['4.2.3+','NSX required'],['8.0U3–9.1','vCenter supported'],['10 ms','installer↔SSP latency'],['150 ms','SSP↔transport-node latency'],['May 2026','NAPP end of life'],['one-way','NAPP→SSP switchover'],['MetalLB','built-in load balancer'],['FIPS 140-3','validated crypto modules']];
+  $('#tk').innerHTML=T.concat(T).map(function(t){return '<span class="tki"><s></s><b>'+esc(t[0])+'</b> '+esc(t[1])+'</span>';}).join('');
+},'static');
+
+/* ---------- services ---------- */
+var svcCat='all';
+function renderSvc(){
+  var q=($('#svcQ').value||'').toLowerCase();
+  var cats=['all'];SERVICES.forEach(function(s){if(cats.indexOf(s[0])<0)cats.push(s[0]);});
+  $('#svcCats').innerHTML=cats.map(function(c){
+    var n=c==='all'?SERVICES.length:SERVICES.filter(function(s){return s[0]===c;}).length;
+    return '<button class="tcat'+(c===svcCat?' on':'')+'" data-sc="'+c+'">'+(c==='all'?'All':c)+' <span class="mono" style="opacity:.7">'+n+'</span></button>';}).join('');
+  var list=SERVICES.filter(function(s){
+    if(svcCat!=='all'&&s[0]!==svcCat)return false;
+    if(!q)return true;
+    return (s[1]+' '+s[4]+' '+s[5]+' '+s[6]).toLowerCase().indexOf(q)>-1;});
+  $('#svcEmpty').hidden=list.length>0;
+  $('#svcGrid').innerHTML=list.map(function(s){
+    return '<button class="comp" data-svc="'+esc(s[1])+'" style="--cc:'+s[3]+'"><div class="ci">'+svg(s[2],17)+'</div><h4>'+esc(s[1])+' <span class="chip vi">'+esc(s[0])+'</span></h4><p>'+esc(s[4])+'</p><div class="sp">'+esc(s[5])+' · '+esc(s[6])+'</div></button>';}).join('');
+}
+safe(function(){
+  renderSvc();
+  $('#svcQ').addEventListener('input',renderSvc);
+  $('#svcCats').addEventListener('click',function(e){var b=e.target.closest('[data-sc]');if(!b)return;svcCat=b.getAttribute('data-sc');renderSvc();Sound.tick();});
+  $('#svcGrid').addEventListener('click',function(e){var b=e.target.closest('[data-svc]');if(!b)return;Sound.open();toast(b.getAttribute('data-svc'),'Activation workflow lives in the official docs (§Docs).','info');});
+},'services');
+
+/* ---------- sizing ---------- */
+var FF={
+ m1:{name:'Medium · 1 controller',ctrl:1,wMin:2,wMax:2,ctrlDisk:77,wDisk:213,pvc:2202,resV:8,resM:32},
+ m3:{name:'Medium · 3 controllers',ctrl:3,wMin:2,wMax:2,ctrlDisk:75,wDisk:155,pvc:2202,resV:16,resM:32},
+ l:{name:'Large',ctrl:3,wMin:4,wMax:7,ctrlDisk:75,wDisk:155,pvc:2209,resV:16,resM:64},
+ xl:{name:'Extra-Large',ctrl:3,wMin:8,wMax:17,ctrlDisk:75,wDisk:155,pvc:4200,resV:16,resM:64}
+};
+var POOLS=[[1,2,5,5],[3,2,7,5],[3,4,9,5],[3,5,10,5],[3,6,11,6],[3,7,12,6],[3,8,13,7],[3,9,14,7],[3,10,15,8],[3,11,16,8],[3,12,17,9],[3,13,18,9],[3,14,19,10],[3,15,20,10],[3,16,21,11],[3,17,22,11]];
+var SZ={ff:'m1',w:2,res:false,hc:36,hr:512,hs:8,h:3};
+function poolFor(c,w){for(var i=0;i<POOLS.length;i++)if(POOLS[i][0]===c&&POOLS[i][1]===w)return POOLS[i];return null;}
+function calc(){
+  var f=FF[SZ.ff],w=clamp(SZ.w,f.wMin,f.wMax);
+  var inst={v:4,m:6,s:400},ctrl={v:4,m:8,s:f.ctrlDisk},wk={v:16,m:64,s:f.wDisk};
+  var rows=[
+    ['SSP Installer',1,inst.v,inst.m,inst.s],
+    ['Controller nodes',f.ctrl,ctrl.v*f.ctrl,ctrl.m*f.ctrl,ctrl.s*f.ctrl],
+    ['Worker nodes',w,wk.v*w,wk.m*w,wk.s*w],
+    ['Content library',1,0,0,50],
+    ['PVC storage',1,0,0,f.pvc],
+    ['Reserved for upgrade',1,f.resV,f.resM,155]
+  ];
+  var extra=0;
+  if(SZ.res){extra=1;rows.push(['Reservation (+1 worker)',1,wk.v,wk.m,wk.s]);}
+  var tv=0,tm=0,ts=0;rows.forEach(function(r){tv+=r[2];tm+=r[3];ts+=r[4];});
+  var p=poolFor(f.ctrl,w);
+  return {f:f,w:w,rows:rows,tv:tv,tm:tm,ts:ts,cores:tv/2,p:p,extra:extra};
+}
+function renderSZ(){
+  var c=calc();
+  $('#szWOut').textContent=c.w;$('#szHOut').textContent=SZ.h;
+  var st=[
+    ['Total vCPU',c.tv,'('+c.cores+' cores @ 1 GHz)'],
+    ['Total memory',c.tm+' GB','incl. upgrade reserve'],
+    ['Total storage',(c.ts/1024).toFixed(2)+' TB',c.ts+' GB'],
+    ['Node IPs',c.p?c.p[2]:'—','service IPs: '+(c.p?c.p[3]:'—')],
+    ['Controllers',c.f.ctrl,'workers: '+c.w+(c.extra?' (+1 reserved)':'')],
+    ['Form factor',c.f.name.split('·')[0].trim(),c.f.name.indexOf('·')>-1?c.f.name.split('·')[1].trim():'']
+  ];
+  $('#szStats').innerHTML=st.map(function(x){return '<div class="stat"><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(String(x[1]))+'</div><div class="d">'+esc(x[2])+'</div></div>';}).join('');
+  $('#szTable').innerHTML='<thead><tr><th>Component</th><th>Qty</th><th>vCPU</th><th>RAM GB</th><th>Storage GB</th></tr></thead><tbody>'+
+    c.rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td><code>'+r[1]+'</code></td><td><code>'+r[2]+'</code></td><td><code>'+r[3]+'</code></td><td><code>'+r[4]+'</code></td></tr>';}).join('')+
+    '<tr><td><b>Total</b></td><td></td><td><code><b>'+c.tv+'</b></code></td><td><code><b>'+c.tm+'</b></code></td><td><code><b>'+c.ts+'</b></code></td></tr></tbody>';
+  var notes=[];
+  var hosts=SZ.h,availC=(hosts-1)*SZ.hc*2,availM=(hosts-1)*SZ.hr,availS=(hosts-1)*SZ.hs*1024;
+  var okC=availC>=c.tv,okM=availM>=c.tm,okS=availS>=c.ts;
+  notes.push((okC&&okM&&okS?'<span class="chip ok">N-1 fit OK</span>':'<span class="chip er">N-1 fit fails</span>')+' With one host down: '+availC+' vCPU / '+availM+' GB / '+(availS/1024).toFixed(1)+' TB available vs required '+c.tv+' / '+c.tm+' / '+(c.ts/1024).toFixed(2)+' TB.');
+  if(!okC)notes.push('<span class="chip er">CPU</span> Add cores or hosts — CPU is the binding constraint at N-1.');
+  if(!okM)notes.push('<span class="chip er">Memory</span> Add RAM or hosts.');
+  if(!okS)notes.push('<span class="chip er">Storage</span> Add capacity; remember PVC + content library + upgrade reserve.');
+  if(SZ.ff==='m1')notes.push('<span class="chip vi">5.2.1</span> Single-controller Medium is the new reduced-footprint option (25% fewer vCPU, ~22% less RAM). Scale to Large/XL as you grow.');
+  if(SZ.ff==='xl'&&hosts<3)notes.push('<span class="chip wa">XL spread</span> Extra-Large overcommits a single typical dual-socket host — spread across at least two servers (docs example uses two R660s).');
+  notes.push('<span class="chip in">Verify</span> Cross-check with the official System Requirements table and the SSP sizer (KB 388027) before ordering hardware.');
+  $('#szNotes').innerHTML=notes.map(function(n){return '<div>'+n+'</div>';}).join('');
+  drawSZCharts(c);
+}
+function szJson(){var c=calc();return JSON.stringify({apiVersion:'ssp.reference/v1',kind:'SizingPlan',source:'SSP 5.2 System Requirements (TechDocs)',formFactor:c.f.name,controllers:c.f.ctrl,workers:c.w,reservationExtraWorker:SZ.res,totals:{vcpu:c.tv,cores:c.cores,memoryGb:c.tm,storageGb:c.ts,storageTb:+(c.ts/1024).toFixed(2)},ipPools:c.p?{node:c.p[2],service:c.p[3]}:null,components:c.rows.map(function(r){return {component:r[0],qty:r[1],vcpu:r[2],ramGb:r[3],storageGb:r[4]};}),hostFit:{hosts:SZ.h,coresPerHost:SZ.hc,ramPerHostGb:SZ.hr,storagePerHostTb:SZ.hs}},null,2);}
+function szCsv(){var c=calc();var o='Component,Qty,vCPU,RAM GB,Storage GB\n';c.rows.forEach(function(r){o+=r.join(',')+'\n';});o+='TOTAL,,'+c.tv+','+c.tm+','+c.ts+'\n';return o;}
+var CH=['#6D28D9','#D926A9','#0D9488','#D97706','#2563EB','#DC2626','#8B5CF6','#5A6B7D'];
+function fitC(c,cx,h){var r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.max(80,r.width);
+  c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.height=h+'px';cx.setTransform(d,0,0,d,0,0);return {w:w,h:h};}
+function barsH(c,items,h){
+  var cx=c.getContext('2d');if(!cx)return;var s=fitC(c,cx,h),w=s.w;
+  cx.clearRect(0,0,w,h);
+  var max=0;items.forEach(function(i){if(i.v>max)max=i.v;});if(max<=0)max=1;
+  var padL=118,padR=64,rowH=Math.min(30,(h-16)/items.length);
+  items.forEach(function(it,i){
+    var y=8+i*rowH,bw=(w-padL-padR)*(it.v/max);
+    cx.fillStyle='#ECE8F5';cx.fillRect(padL,y+rowH*.22,w-padL-padR,rowH*.5);
+    var g=cx.createLinearGradient(padL,0,padL+bw,0);g.addColorStop(0,it.c);g.addColorStop(1,it.c+'AA');
+    cx.fillStyle=g;cx.fillRect(padL,y+rowH*.22,Math.max(2,bw),rowH*.5);
+    cx.fillStyle='#3A2F55';cx.font='500 10.5px "IBM Plex Mono",monospace';cx.textAlign='right';cx.textBaseline='middle';
+    cx.fillText(it.k.length>17?it.k.slice(0,16)+'…':it.k,padL-8,y+rowH*.47);
+    cx.fillStyle=it.c;cx.textAlign='left';cx.font='600 10.5px "IBM Plex Mono",monospace';
+    cx.fillText(it.label,padL+Math.max(2,bw)+7,y+rowH*.47);
+  });
+}
+function legend(el,items){$(el).innerHTML=items.map(function(i){return '<span><i style="background:'+i.c+'"></i>'+esc(i.k)+'</span>';}).join('');}
+function drawSZCharts(c){
+  var ffs=[['m1',48,174,3.23],['m3',64,222,3.26],['l',96,350,3.6],['xl',160,606,6.12]];
+  var items=ffs.map(function(f,i){return {k:FF[f[0]].name.replace(' · ',' '),v:f[1],c:CH[i],label:f[1]+' vCPU · '+f[2]+' GB · '+f[3]+' TB'};});
+  barsH($('#ffChart'),items,220);legend('#ffLegend',items);
+  var br=c.rows.filter(function(r){return r[2]>0;}).map(function(r,i){return {k:r[0],v:r[2],c:CH[i%CH.length],label:r[2]+' vCPU'};});
+  barsH($('#brChart'),br,220);legend('#brLegend',br);
+}
+safe(function(){
+  function sync(){$('#szFF').value=SZ.ff;var f=FF[SZ.ff];var w=$('#szW');w.min=f.wMin;w.max=f.wMax;w.value=clamp(SZ.w,f.wMin,f.wMax);SZ.w=+w.value;
+    $('#szHC').value=SZ.hc;$('#szHR').value=SZ.hr;$('#szHS').value=SZ.hs;$('#szH').value=SZ.h;
+    $('#szRes').setAttribute('aria-checked',String(SZ.res));
+    [w,$('#szH')].forEach(function(el){var mn=+el.min,mx=+el.max;el.style.setProperty('--p',((+el.value-mn)/(mx-mn)*100)+'%');});
+    renderSZ();}
+  $('#szFF').addEventListener('change',function(){SZ.ff=this.value;var f=FF[SZ.ff];SZ.w=f.wMin;sync();Sound.tick();});
+  $('#szW').addEventListener('input',function(){SZ.w=+this.value;var mn=+this.min,mx=+this.max;this.style.setProperty('--p',((+this.value-mn)/(mx-mn)*100)+'%');renderSZ();});
+  $('#szH').addEventListener('input',function(){SZ.h=+this.value;var mn=+this.min,mx=+this.max;this.style.setProperty('--p',((+this.value-mn)/(mx-mn)*100)+'%');renderSZ();});
+  ['szHC','szHR','szHS'].forEach(function(id){$('#'+id).addEventListener('input',function(){SZ[id.slice(2).toLowerCase()]=parseFloat(this.value)||0;renderSZ();});});
+  $('#szRes').addEventListener('click',function(){SZ.res=!SZ.res;this.setAttribute('aria-checked',String(SZ.res));Sound.tick();renderSZ();});
+  $('#szReset').addEventListener('click',function(){SZ={ff:'m1',w:2,res:false,hc:36,hr:512,hs:8,h:3};sync();Sound.click();toast('Calculator reset','Medium 1-controller defaults restored.','info');});
+  $('#szExport').addEventListener('click',function(){download('ssp-5.2.1-sizing.json',szJson(),'application/json');});
+  $('#szCsv').addEventListener('click',function(){copyText(szCsv(),'Sizing CSV copied');});
+  sync();
+},'sizing');
+
+/* ---------- runbook ---------- */
+var checks={};
+try{checks=JSON.parse(localStorage.getItem('ssp.runbook')||'{}');}catch(e){}
+function saveChecks(){try{localStorage.setItem('ssp.runbook',JSON.stringify(checks));}catch(e){}}
+function renderRB(){
+  $('#rbNav').innerHTML=PHASES.map(function(p,i){
+    return '<button class="pbtn'+(i===0?' on':'')+'" data-ph="'+i+'"><span class="pn">0'+(i+1)+'</span><span><span class="pt">'+esc(p.title)+'</span><span class="pd">'+esc(p.dur)+'</span></span></button>';}).join('');
+  $('#rbBody').innerHTML=PHASES.map(function(p,i){
+    return '<article class="phase" id="PH'+i+'" style="--pc:'+p.color+'"><div class="phhead"><div><div class="pnum">PHASE 0'+(i+1)+' · '+esc(p.dur)+'</div><h3 style="margin-top:5px">'+esc(p.title)+'</h3></div><div class="meta"><span class="chip vi">'+p.steps.length+' steps</span><button class="btn xs" data-all="'+i+'">Tick all</button></div></div><div class="phbody"><p style="font-size:13px;color:var(--mute);margin-bottom:8px">'+esc(p.desc)+'</p>'+
+    p.steps.map(function(s,j){var id='p'+i+'s'+j,on=!!checks[id];
+      return '<div class="step'+(on?' done':'')+'"><button class="sc'+(on?' on':'')+'" data-check="'+id+'" aria-label="Toggle step">'+svg('check',11)+'</button><div><div class="stt">'+esc(s.t)+'</div><div class="sdd">'+s.d+'</div></div></div>';}).join('')+
+    '</div></article>';}).join('');
+  updRB();
+}
+function updRB(){var t=0,d=0;PHASES.forEach(function(p,i){p.steps.forEach(function(s,j){t++;if(checks['p'+i+'s'+j])d++;});});
+  $('#rbBar').style.width=(t?d/t*100:0)+'%';$('#rbPct').textContent=d+' / '+t+' steps';saveChecks();}
+function rbMd(){var o='# SSP 5.2.1 deployment runbook\n\nSource: Broadcom TechDocs SSP 5.2 / 5.2.1. Verify against your exact build.\n\n';
+  PHASES.forEach(function(p,i){o+='## Phase '+(i+1)+' — '+p.title+' ('+p.dur+')\n\n'+p.desc+'\n\n';
+    p.steps.forEach(function(s,j){o+='- ['+(checks['p'+i+'s'+j]?'x':' ')+'] **'+s.t+'** — '+s.d.replace(/<[^>]+>/g,'')+'\n';});o+='\n';});
+  return o;}
+safe(function(){
+  renderRB();
+  $('#rbBody').addEventListener('click',function(e){
+    var cb=e.target.closest('[data-check]');
+    if(cb){var id=cb.getAttribute('data-check');checks[id]=!checks[id];cb.classList.toggle('on',checks[id]);
+      var st=cb.closest('.step');if(st)st.classList.toggle('done',checks[id]);Sound.tick();updRB();return;}
+    var all=e.target.closest('[data-all]');
+    if(all){var i=+all.getAttribute('data-all');PHASES[i].steps.forEach(function(s,j){checks['p'+i+'s'+j]=true;});renderRB();Sound.ok();toast('Phase '+(i+1)+' ticked','All steps marked complete.','ok');}});
+  $('#rbNav').addEventListener('click',function(e){var b=e.target.closest('[data-ph]');if(!b)return;
+    var el=$('#PH'+b.getAttribute('data-ph'));if(el){window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset-90,behavior:RM?'auto':'smooth'});Sound.tick();}});
+  $('#rbReset').addEventListener('click',function(){var snap=copyObj(checks);checks={};renderRB();Sound.click();
+    toast('Progress reset','All steps unticked.','info',function(){checks=snap;renderRB();});});
+  $('#rbMd').addEventListener('click',function(){download('ssp-5.2.1-runbook.md',rbMd(),'text/markdown');});
+},'runbook');
+
+/* ---------- journey ---------- */
+var jSel=0;
+function renderJ(){
+  $('#jCards').innerHTML=JOURNEY.map(function(j,i){
+    return '<button class="jc'+(i===jSel?' on':'')+'" data-j="'+i+'" style="--jc:'+j[3]+'"><div class="jn">PHASE '+j[0]+'</div><h4>'+esc(j[1])+'</h4><p>'+esc(j[2])+'</p></button>';}).join('');
+  var j=JOURNEY[jSel];
+  $('#jDetail').innerHTML='<h3 style="font-size:18px;display:flex;align-items:center;gap:9px"><span class="chip vi">Phase '+j[0]+'</span>'+esc(j[1])+'</h3><p style="font-size:13.5px;color:var(--ink2);margin-top:10px;max-width:86ch">'+esc(j[4])+'</p>';
+}
+safe(function(){renderJ();
+  $('#jCards').addEventListener('click',function(e){var b=e.target.closest('[data-j]');if(!b)return;jSel=+b.getAttribute('data-j');renderJ();Sound.tick();});
+},'journey');
+
+/* ---------- issues ---------- */
+var tCat='all';
+function renderT(){
+  var q=($('#tQ').value||'').toLowerCase();
+  var cats=['all'];ISSUES.forEach(function(t){var c=t[0].split(' ·')[0];if(cats.indexOf(c)<0)cats.push(c);});
+  $('#tCats').innerHTML=cats.map(function(c){
+    var n=c==='all'?ISSUES.length:ISSUES.filter(function(t){return t[0].split(' ·')[0]===c;}).length;
+    return '<button class="tcat'+(c===tCat?' on':'')+'" data-tc="'+c+'">'+(c==='all'?'All':c)+' <span class="mono" style="opacity:.7">'+n+'</span></button>';}).join('');
+  var list=ISSUES.filter(function(t){
+    if(tCat!=='all'&&t[0].split(' ·')[0]!==tCat)return false;
+    if(!q)return true;
+    return (t[1]+' '+t[2]+' '+t[3]+' '+t[4]).toLowerCase().indexOf(q)>-1;});
+  $('#tEmpty').hidden=list.length>0;
+  $('#tList').innerHTML=list.map(function(t,i){
+    var chip=t[0].indexOf('Known')===0?'er':t[0].indexOf('Fixed')===0?'ok':'wa';
+    return '<article class="tcard"><div class="tchead"><span class="chip '+chip+'">'+esc(t[0])+'</span><span class="tt">'+esc(t[1])+'</span><span class="chip vi">'+esc(t[4])+'</span><span class="ar">'+svg('bolt',14)+'</span></div><div class="tcbody"><div class="lbl">Symptom</div><p>'+esc(t[2])+'</p><div class="lbl">Workaround / resolution</div><p>'+esc(t[3])+'</p><button class="btn xs" data-tcopy="'+i+'" style="margin-top:10px">'+svg('copy',12)+' Copy summary</button></div></article>';}).join('');
+  $('#tList')._list=list;
+}
+safe(function(){
+  renderT();
+  $('#tQ').addEventListener('input',renderT);
+  $('#tCats').addEventListener('click',function(e){var b=e.target.closest('[data-tc]');if(!b)return;tCat=b.getAttribute('data-tc');renderT();Sound.tick();});
+  $('#tList').addEventListener('click',function(e){
+    var cp=e.target.closest('[data-tcopy]');
+    if(cp){e.stopPropagation();var l=$('#tList')._list||[];var t=l[+cp.getAttribute('data-tcopy')];if(t)copyText(t[1]+'\nSymptom: '+t[2]+'\nResolution: '+t[3]+'\nRef: '+t[4],'Issue summary copied');return;}
+    var head=e.target.closest('.tchead');if(!head)return;head.closest('.tcard').classList.toggle('open');Sound.tick();});
+},'issues');
+
+/* ---------- topology ---------- */
+var cv=$('#topoCv'),ctx=cv&&cv.getContext?cv.getContext('2d'):null,hold=$('#chold'),tipEl=$('#tip');
+var W=800,H=520,DPR=1,nodes=[],links=[],pk=[],pan={x:0,y:0},drag=null,hover=null,jit=0,topoVisible=true;
+var T={layout:'layered',scale:1,density:.75,speed:1,glow:.65,zoom:1,palette:'signal',grid:true,labels:true,motion:!RM};
+var PAL={
+ signal:{inst:'#8B5CF6',ctrl:'#D926A9',svc:'#0D9488',nsx:'#2563EB',host:'#16A34A',edge:'#D97706',ext:'#5A6B7D'},
+ violet:{inst:'#C4B5FD',ctrl:'#8B5CF6',svc:'#6D28D9',nsx:'#A78BFA',host:'#C4B5FD',edge:'#8B5CF6',ext:'#6E6488'},
+ ember:{inst:'#FBBF24',ctrl:'#D97706',svc:'#DC2626',nsx:'#FBBF24',host:'#D97706',edge:'#DC2626',ext:'#92400E'},
+ ice:{inst:'#93C5FD',ctrl:'#2563EB',svc:'#0D9488',nsx:'#93C5FD',host:'#2563EB',edge:'#0D9488',ext:'#5A6B7D'}
+};
+function buildTopo(){
+  if(!ctx)return;
+  var f=FF[SZ.ff],w=clamp(SZ.w,f.wMin,f.wMax);
+  var fixed=[
+   {id:'inst',label:'SSP Installer',sub:'Mgmt K8s · CAPI/CAPV · Harbor · depot',kind:'inst',tier:0},
+   {id:'vc',label:'vCenter',sub:'DRS cluster · content library · CSI',kind:'ext',tier:0},
+   {id:'nsx',label:'NSX Manager',sub:'Onboarded · 4.2.3+ · Kafka 9092 / 1234-5',kind:'nsx',tier:1},
+   {id:'vtis',label:'vTIS / Cloud',sub:'Threat intel · AI bundles · connected mode',kind:'ext',tier:1}
+  ];
+  var ctrls=[];for(var i=1;i<=f.ctrl;i++)ctrls.push({id:'c'+i,label:'controller-0'+i,sub:'K8s control plane · 4 vCPU / 8 GB',kind:'ctrl',tier:2});
+  var wks=[];for(var j=1;j<=w;j++)wks.push({id:'w'+j,label:'worker-'+(j<10?'0'+j:j),sub:'Security microservices · 16 vCPU / 64 GB',kind:'svc',tier:3});
+  var feat=[
+   {id:'si',label:'Security Intelligence',sub:'Explorer · scores · recommendations',kind:'svc',tier:4},
+   {id:'ndr',label:'NDR',sub:'Campaigns · impact scores · SIEM',kind:'svc',tier:4},
+   {id:'mps',label:'Malware Prevention',sub:'Distributed + gateway · sandbox',kind:'svc',tier:4},
+   {id:'nta',label:'NTA',sub:'Suspicious-traffic detectors',kind:'svc',tier:4},
+   {id:'ai',label:'AI Assistant',sub:'Threat Defense + Firewall',kind:'svc',tier:4}
+  ];
+  var enf=[
+   {id:'esx',label:'ESX hosts',sub:'DFW · IDS/IPS · GI thin agents',kind:'host',tier:5},
+   {id:'edge',label:'NSX Edges',sub:'Gateway FW · gateway MPS',kind:'edge',tier:5},
+   {id:'sensor',label:'NDR Sensor',sub:'Physical traffic tap · token onboard',kind:'edge',tier:5},
+   {id:'sbx',label:'On-prem Sandbox',sub:'Air-gapped detonation (5.2+)',kind:'ext',tier:5}
+  ];
+  nodes=fixed.concat(ctrls).concat(wks).concat(feat).concat(enf);
+  var L=[['inst','vc'],['inst','c1'],['vc','c1'],['nsx','c1'],['vtis','nsx']];
+  for(var a=2;a<=f.ctrl;a++)L.push(['c1','c'+a]);
+  for(var b=1;b<=w;b++){L.push(['c1','w'+b]);}
+  feat.forEach(function(fn){L.push(['w1',fn.id]);});
+  L.push(['si','esx'],['ndr','esx'],['nta','esx'],['mps','esx'],['mps','edge'],['ndr','sensor'],['mps','sbx'],['nsx','esx'],['nsx','edge'],['ai','ndr'],['ai','si']);
+  var keep=Math.max(10,Math.round(L.length*T.density));
+  links=L.slice(0,keep).map(function(p){return {a:p[0],b:p[1]};});
+  pk=links.map(function(l,i){return {i:i,t:(i*.17)%1,sp:.25+Math.random()*.4};});
+  layoutTopo();
+  $('#hNodes').textContent=nodes.length;$('#hLinks').textContent=links.length;
+  var P=PAL[T.palette];
+  $('#legend').innerHTML=[['inst','Installer'],['ctrl','Controllers'],['svc','Workers / services'],['nsx','NSX'],['host','ESX'],['edge','Edges / sensors'],['ext','External']].map(function(x){
+    return '<span><i style="background:'+P[x[0]]+'"></i>'+x[1]+'</span>';}).join('');
+}
+function layoutTopo(){
+  var cx=W/2,cy=H/2,t=[[],[],[],[],[],[]];
+  nodes.forEach(function(n){t[n.tier].push(n);});
+  if(T.layout==='layered'){
+    var pad=Math.max(64,W*.07),span=W-pad*2;
+    t.forEach(function(arr,ti){var x=pad+span*(ti/5);
+      arr.forEach(function(n,i){var st=Math.min(52,(H-110)/Math.max(1,arr.length));
+        n.x=x+Math.sin(i*2.1+jit)*8;n.y=cy-(arr.length-1)*st/2+i*st+Math.cos(i*1.7+jit)*5;});});
+  } else if(T.layout==='radial'){
+    var R0=Math.min(W,H)*.36;
+    t.forEach(function(arr,ti){var rr=ti===0?R0*1.12:ti===1?R0*.85:ti===2?R0*.55:ti===3?R0*.25:ti===4?R0*.7:R0*1.4;
+      arr.forEach(function(n,i){var a=(i/Math.max(1,arr.length))*Math.PI*2+ti*.55+jit*.3;
+        n.x=cx+Math.cos(a)*rr*(W>H?1.25:1);n.y=cy+Math.sin(a)*rr;});});
+  } else {
+    var cols=Math.max(4,Math.ceil(Math.sqrt(nodes.length*1.7))),gx=W/(cols+1),gy=Math.min(70,H/(Math.ceil(nodes.length/cols)+1));
+    nodes.forEach(function(n,i){n.x=gx*(i%cols+1)+Math.sin(i+jit)*7;n.y=gy*(Math.floor(i/cols)+1)+Math.cos(i*1.3+jit)*5;});
+  }
+}
+function resizeTopo(){
+  if(!ctx||!hold)return;
+  var r=hold.getBoundingClientRect();
+  W=Math.max(320,r.width);H=Math.max(360,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);layoutTopo();
+}
+function nodeAt(mx,my){
+  for(var i=nodes.length-1;i>=0;i--){var n=nodes[i];
+    var x=(n.x-W/2)*T.zoom+W/2+pan.x,y=(n.y-H/2)*T.zoom+H/2+pan.y,s=(n.tier===3?13:17)*T.scale*T.zoom;
+    if(Math.abs(mx-x)<s+7&&Math.abs(my-y)<s+7)return n;}
+  return null;
+}
+function drawTopo(dt){
+  if(!ctx)return;
+  var P=PAL[T.palette];
+  ctx.clearRect(0,0,W,H);
+  if(T.grid){
+    ctx.save();ctx.strokeStyle='rgba(139,92,246,.10)';ctx.lineWidth=1;
+    var g=40*T.zoom,ox=pan.x%g,oy=pan.y%g,x,y;
+    for(x=ox;x<W;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(y=oy;y<H;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.restore();
+  }
+  function tx(n){return (n.x-W/2)*T.zoom+W/2+pan.x;}
+  function ty(n){return (n.y-H/2)*T.zoom+H/2+pan.y;}
+  var by={};nodes.forEach(function(n){by[n.id]=n;});
+  ctx.lineCap='round';
+  links.forEach(function(l,i){
+    var a=by[l.a],b=by[l.b];if(!a||!b)return;
+    var x1=tx(a),y1=ty(a),x2=tx(b),y2=ty(b),hot=hover&&(hover.id===a.id||hover.id===b.id),col=P[b.kind]||P.ext;
+    var mx=(x1+x2)/2,my=(y1+y2)/2-Math.abs(x2-x1)*.06;
+    ctx.save();
+    ctx.strokeStyle=hot?col:'rgba(160,150,200,'+(.2+T.glow*.22)+')';
+    ctx.lineWidth=(hot?2.4:1.15)*T.zoom;
+    if(T.glow>.05&&hot){ctx.shadowColor=col;ctx.shadowBlur=12*T.glow;}
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();ctx.restore();
+    if(T.motion&&T.speed>0){
+      var p=pk[i];if(!p)return;p.t+=dt*p.sp*T.speed*.35;if(p.t>1)p.t-=1;
+      var t=p.t,it=1-t,px=it*it*x1+2*it*t*mx+t*t*x2,py=it*it*y1+2*it*t*my+t*t*y2;
+      ctx.save();ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=9*T.glow+3;
+      ctx.beginPath();ctx.arc(px,py,(hot?3.3:2.3)*T.zoom,0,6.284);ctx.fill();ctx.restore();
+    }
+  });
+  nodes.forEach(function(n){
+    var x=tx(n),y=ty(n),base=(n.tier===3?13:17)*T.scale*T.zoom,col=P[n.kind]||P.ext,hv=hover&&hover.id===n.id;
+    ctx.save();ctx.translate(x,y);
+    if(T.glow>.05){ctx.shadowColor=col;ctx.shadowBlur=(hv?22:11)*T.glow;}
+    ctx.fillStyle='#17122B';ctx.strokeStyle=col;ctx.lineWidth=(hv?2.8:1.7)*Math.max(.8,T.zoom);
+    ctx.beginPath();var s;
+    if(n.kind==='host'){s=base*.86;ctx.rect(-s,-s*.7,s*2,s*1.4);}
+    else if(n.kind==='svc'){s=base*.8;ctx.ellipse(0,-s*.5,s,s*.34,0,0,6.284);ctx.rect(-s,-s*.5,s*2,s*1.05);ctx.ellipse(0,s*.55,s,s*.34,0,0,6.284);}
+    else if(n.kind==='edge'||n.kind==='ext'){s=base;for(var i=0;i<6;i++){var a=Math.PI/6+i*Math.PI/3,px=Math.cos(a)*s,py=Math.sin(a)*s;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.closePath();}
+    else if(n.kind==='ctrl'){ctx.arc(0,0,base*.9,0,6.284);}
+    else{s=base*.88;ctx.rect(-s,-s,s*2,s*2);}
+    ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,base*.22,0,6.284);ctx.fill();
+    if(hv){ctx.globalAlpha=.5;ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,base*1.6,0,6.284);ctx.stroke();}
+    ctx.restore();
+    if(T.labels&&T.zoom>.62){
+      ctx.save();ctx.fillStyle=hv?'#fff':'#B9AED6';
+      ctx.font=(hv?'600 ':'')+(10.5*Math.min(1.25,T.zoom))+'px "IBM Plex Mono",monospace';
+      ctx.textAlign='center';ctx.fillText(n.label,x,y+base+15*T.zoom);ctx.restore();
+    }
+  });
+}
+safe(function(){
+  if(!ctx)return;
+  cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId);}catch(x){}
+    drag={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,moved:false};cv.classList.add('grab');});
+  cv.addEventListener('pointermove',function(e){
+    var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+      pan.x=drag.px+dx;pan.y=drag.py+dy;tipEl.classList.remove('on');return;}
+    var n=nodeAt(mx,my);hover=n;
+    if(n){tipEl.innerHTML='<div>'+esc(n.label)+'</div><div class="s">'+esc(n.sub)+'</div>';
+      tipEl.style.left=Math.min(W-260,mx+16)+'px';tipEl.style.top=Math.max(8,my-10)+'px';tipEl.classList.add('on');cv.style.cursor='pointer';
+    } else {tipEl.classList.remove('on');cv.style.cursor='grab';}
+  });
+  cv.addEventListener('pointerup',function(e){
+    cv.classList.remove('grab');
+    if(drag&&!drag.moved){var r=cv.getBoundingClientRect(),n=nodeAt(e.clientX-r.left,e.clientY-r.top);
+      if(n){Sound.tick();toast(n.label,n.sub,'info');}}
+    drag=null;});
+  cv.addEventListener('pointerleave',function(){hover=null;tipEl.classList.remove('on');});
+  cv.addEventListener('wheel',function(e){e.preventDefault();
+    T.zoom=clamp(T.zoom*(e.deltaY>0?.92:1.08),.5,2.2);
+    var z=$('#cZoom');z.value=T.zoom;fillR(z);railOut();},{passive:false});
+  $$('.rail [data-c]').forEach(function(el){
+    var k=el.getAttribute('data-c');
+    if(el.classList.contains('sw')){el.setAttribute('aria-checked',String(!!T[k]));
+      el.addEventListener('click',function(){T[k]=!T[k];el.setAttribute('aria-checked',String(T[k]));Sound.tick();});}
+    else if(el.type==='range'){el.value=T[k];fillR(el);
+      el.addEventListener('input',function(){T[k]=+el.value;fillR(el);railOut();if(k==='density')buildTopo();});}
+    else {el.value=T[k];el.addEventListener('change',function(){T[k]=el.value;buildTopo();Sound.tick();});}
+  });
+  $('#cReset').addEventListener('click',function(){
+    T={layout:'layered',scale:1,density:.75,speed:1,glow:.65,zoom:1,palette:'signal',grid:true,labels:true,motion:!RM};
+    pan={x:0,y:0};jit=0;syncRail();buildTopo();Sound.ok();toast('Map reset','Default layered view restored.','info');});
+  $('#cRand').addEventListener('click',function(){
+    jit=Math.random()*6.28;
+    T.layout=['layered','radial','rack'][Math.floor(Math.random()*3)];
+    T.palette=['signal','violet','ember','ice'][Math.floor(Math.random()*4)];
+    T.scale=+(0.8+Math.random()*.8).toFixed(2);T.glow=+(0.3+Math.random()*.7).toFixed(2);
+    syncRail();buildTopo();Sound.ok();toast('Map randomised',T.layout+' · '+T.palette,'info');});
+  $('#cExport').addEventListener('click',function(){
+    try{var a=document.createElement('a');a.download='ssp-topology-'+Date.now()+'.png';a.href=cv.toDataURL('image/png');a.click();
+      Sound.ok();toast('Topology exported','PNG saved at the current view.','ok');}
+    catch(e){Sound.err();toast('Export blocked','Browser refused the canvas export.','err');}});
+},'topology');
+function fillR(el){if(!el||el.type!=='range')return;var mn=+el.min,mx=+el.max;el.style.setProperty('--p',((+el.value-mn)/(mx-mn)*100)+'%');}
+function railOut(){
+  $('#oScale').textContent=T.scale.toFixed(2)+'×';$('#oDens').textContent=Math.round(T.density*100)+'%';
+  $('#oSpeed').textContent=T.speed.toFixed(1)+'×';$('#oGlow').textContent=Math.round(T.glow*100)+'%';
+  $('#oZoom').textContent=Math.round(T.zoom*100)+'%';$('#hZoom').textContent=Math.round(T.zoom*100)+'%';}
+function syncRail(){$$('.rail [data-c]').forEach(function(el){var k=el.getAttribute('data-c');
+  if(el.classList.contains('sw'))el.setAttribute('aria-checked',String(!!T[k]));else{el.value=T[k];fillR(el);}});railOut();}
+
+/* ---------- detection simulator ---------- */
+var SIM={running:false,timer:null,step:0,t0:0};
+var KILL=['Recon','Lateral movement','C2 beacon','Impact'];
+var SIMLINES=[
+ ['in','[nta] detector: horizontal port scan · src 10.20.4.17 · 412 dst ports / 60 s'],
+ ['wa','[nta] suspicious traffic event raised · confidence 0.81'],
+ ['in','[ndr] correlating detections across 3 sensors…'],
+ ['mg','[ndr] campaign opened: "Internal recon → SMB brute force"'],
+ ['wa','[nta] detector: SMB brute force · 10.20.4.17 → 10.20.9.5'],
+ ['er','[mps] file event: invoice_0423.exe · static score 92/100 · quarantined'],
+ ['in','[sandbox] detonation queued (on-prem) · behavioral analysis running'],
+ ['er','[mps] verdict: MALICIOUS · process tree captured · fileless chain blocked'],
+ ['mg','[ndr] campaign blueprint updated · MITRE T1021 / T1110 / T1204'],
+ ['wa','[si] blast radius: 14 computes reachable · segmentation score 61/100'],
+ ['in','[ai-assistant] investigating campaign · Azure OpenAI bundle active'],
+ ['ok','[ai-assistant] remediation proposed: quarantine group + DFW deny rule'],
+ ['ok','[dfw] policy published · lateral path closed · campaign contained'],
+ ['ok','[siem] campaign + events forwarded · identifiers preserved']
+];
+function feedLine(kind,text){
+  var el=$('#feed');if(!el)return;
+  var d=document.createElement('div');
+  var ts=new Date().toLocaleTimeString('en-IN',{hour12:false});
+  d.innerHTML='<span class="ts">'+ts+'</span> <span class="'+kind+'">'+esc(text)+'</span>';
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+  while(el.children.length>140)el.removeChild(el.firstChild);
+}
+function renderKC(){
+  $('#killchain').innerHTML=KILL.map(function(k,i){
+    var cls=SIM.running?(i<SIM.step?'done':i===SIM.step?'act':''):(SIM.step>=KILL.length?'done':'');
+    return '<i class="'+cls+'" title="'+esc(k)+'"></i>';}).join('');
+}
+function startSim(){
+  if(SIM.running){stopSim();return;}
+  SIM.running=true;SIM.step=0;SIM.t0=Date.now();
+  $('#feed').innerHTML='';
+  feedLine('vi','[ssp] simulation started · illustrative detection pipeline, not live telemetry');
+  Sound.click();renderKC();
+  $('#simBtn').textContent='■ Stop simulation';
+  var i=0,det=0,camp=0;
+  SIM.timer=setInterval(function(){
+    if(i>=SIMLINES.length){stopSim(true);return;}
+    var ln=SIMLINES[i++];feedLine(ln[0],ln[1]);
+    if(ln[1].indexOf('detector')>-1)det++;
+    if(ln[1].indexOf('campaign opened')>-1)camp++;
+    $('#fDet').textContent=det;$('#fCamp').textContent=camp;
+    $('#fScore').textContent=camp?String(Math.min(95,40+det*9)):'—';
+    var ph=Math.min(KILL.length-1,Math.floor(i/SIMLINES.length*KILL.length));
+    if(ph!==SIM.step){SIM.step=ph;renderKC();}
+    if(ln[0]==='ok')Sound.tone(880,.05,'sine',.3);
+    if(ln[0]==='er')Sound.tone(240,.09,'sawtooth',.25);
+  },RM?60:620);
+}
+function stopSim(done){
+  if(SIM.timer)clearInterval(SIM.timer);SIM.timer=null;SIM.running=false;
+  $('#simBtn').textContent='▶ Simulate a detection';
+  if(done){SIM.step=KILL.length;renderKC();
+    feedLine('ok','[ssp] simulation complete · contained in '+KILL.length+' kill-chain stages');
+    Sound.ok();toast('Simulation complete','Open the Security Journey to see the real workflow.','ok');}
+  else {renderKC();feedLine('wa','[ssp] simulation stopped');}
+}
+safe(function(){
+  $('#simBtn').addEventListener('click',startSim);
+  renderKC();
+  feedLine('vi','[ssp] ready · press “Simulate a detection” to stream the NDR pipeline');
+  feedLine('in','[ssp] sizing calculator, runbook and issue matrix are live — everything is editable');
+  setInterval(function(){var c=$('#clock');if(c)c.textContent=new Date().toLocaleTimeString('en-IN',{hour12:false})+' UTC';},1000);
+},'sim');
+
+/* ---------- palette ---------- */
+function go(sel){var el=$(sel);if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset-78,behavior:RM?'auto':'smooth'});}
+var CMDS=[
+ {t:'Go to Overview',s:'What SSP is + NAPP comparison + timeline',k:'01',i:'globe',r:function(){go('#overview');}},
+ {t:'Go to Architecture',s:'Live topology explorer',k:'02',i:'net',r:function(){go('#arch');}},
+ {t:'Go to Services',s:'Filterable security-service catalogue',k:'03',i:'shield',r:function(){go('#services');}},
+ {t:'Go to Sizing calculator',s:'Official form-factor math + host fit',k:'04',i:'chip',r:function(){go('#sizing');}},
+ {t:'Go to Deployment runbook',s:'Nine tickable phases',k:'05',i:'check',r:function(){go('#deploy');}},
+ {t:'Go to Security Journey',s:'DFW 1-2-3-4',k:'06',i:'eye',r:function(){go('#journey');}},
+ {t:'Go to NAPP switchover',s:'One-way transition steps',k:'07',i:'bolt',r:function(){go('#switchover');}},
+ {t:'Go to Day-2',s:'Upgrade order, backup, air-gap',k:'08',i:'clock',r:function(){go('#day2');}},
+ {t:'Go to Known issues',s:'5.2.1 issue matrix',k:'09',i:'bug',r:function(){go('#issues');}},
+ {t:'Go to Official docs',s:'Broadcom TechDocs + KB links',k:'10',i:'doc',r:function(){go('#docs');}},
+ {t:'Simulate a detection',s:'Stream the NDR pipeline',k:'S',i:'bolt',r:function(){startSim();go('#top');}},
+ {t:'Export sizing JSON',s:'Current calculator state',k:'J',i:'down',r:function(){download('ssp-5.2.1-sizing.json',szJson(),'application/json');}},
+ {t:'Export runbook Markdown',s:'All phases and steps',k:'M',i:'down',r:function(){download('ssp-5.2.1-runbook.md',rbMd(),'text/markdown');}},
+ {t:'Export topology PNG',s:'Current map view',k:'P',i:'down',r:function(){var b=$('#cExport');if(b)b.click();}},
+ {t:'Randomise topology',s:'Shuffle layout and palette',k:'R',i:'net',r:function(){var b=$('#cRand');if(b)b.click();}},
+ {t:'Toggle sound',s:'Mute or enable interface audio',k:'⌘',i:'ai',r:function(){$('#soundBtn').click();}}
+];
+var cIdx=0,cList=CMDS.slice();
+function renderCmd(){
+  $('#cmdList').innerHTML=cList.length?cList.map(function(c,i){
+    return '<div class="cmd'+(i===cIdx?' on':'')+'" data-i="'+i+'"><span class="cico">'+svg(c.i,13)+'</span><span><span class="ct">'+esc(c.t)+'</span><br><span class="cs">'+esc(c.s)+'</span></span><span class="ck">'+c.k+'</span></div>';}).join('')
+   :'<div class="empty" style="padding:24px"><b>Nothing matches</b>Try “sizing”, “issues” or “export”.</div>';
+}
+function openCmd(){$('#cmdk').classList.add('on');document.body.classList.add('lock');$('#cmdIn').value='';cList=CMDS.slice();cIdx=0;renderCmd();Sound.open();setTimeout(function(){$('#cmdIn').focus();},40);}
+function closeCmd(){$('#cmdk').classList.remove('on');document.body.classList.remove('lock');}
+safe(function(){
+  $('#cmdBtn').addEventListener('click',openCmd);
+  $('#cmdk').addEventListener('click',function(e){if(e.target===$('#cmdk'))closeCmd();});
+  $('#cmdIn').addEventListener('input',function(){var q=this.value.toLowerCase().trim();
+    cList=CMDS.filter(function(c){return (c.t+' '+c.s).toLowerCase().indexOf(q)>-1;});cIdx=0;renderCmd();});
+  $('#cmdList').addEventListener('click',function(e){var el=e.target.closest('[data-i]');if(!el)return;
+    var c=cList[+el.getAttribute('data-i')];closeCmd();if(c)c.r();});
+  $('#cmdIn').addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault();cIdx=(cIdx+1)%Math.max(1,cList.length);renderCmd();}
+    if(e.key==='ArrowUp'){e.preventDefault();cIdx=(cIdx-1+cList.length)%Math.max(1,cList.length);renderCmd();}
+    if(e.key==='Enter'){e.preventDefault();var c=cList[cIdx];closeCmd();if(c)c.r();}});
+  document.addEventListener('keydown',function(e){
+    if((e.metaKey||e.ctrlKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();if($('#cmdk').classList.contains('on'))closeCmd();else openCmd();}
+    if(e.key==='Escape'){if($('#cmdk').classList.contains('on'))closeCmd();$('#mnav').classList.remove('show');}
+    var tag=(e.target&&e.target.tagName)||'';
+    if(!$('#cmdk').classList.contains('on')&&!/input|textarea|select/i.test(tag)){
+      if(e.key==='/'){e.preventDefault();openCmd();}
+      if(String(e.key).toLowerCase()==='m')$('#soundBtn').click();}});
+  $('#ctaExport').addEventListener('click',function(){
+    download('ssp-5.2.1-sizing.json',szJson(),'application/json');
+    setTimeout(function(){download('ssp-5.2.1-runbook.md',rbMd(),'text/markdown');},500);});
+},'palette');
+
+/* ---------- scroll / nav ---------- */
+safe(function(){
+  var nav=$('#nav'),prog=$('#prog'),secs=$$('main section[id]');
+  function onScroll(){
+    var y=window.pageYOffset;
+    nav.classList.toggle('stuck',y>16);
+    var mx=document.documentElement.scrollHeight-window.innerHeight;
+    prog.style.width=(mx>0?(y/mx*100):0)+'%';
+    var cur='';secs.forEach(function(s){if(s.getBoundingClientRect().top<=150)cur=s.id;});
+    $$('#nlinks a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+cur);});
+    $$('#mnav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+cur);});
+    var pi=0;PHASES.forEach(function(p,i){var el=$('#PH'+i);if(el&&el.getBoundingClientRect().top<=230)pi=i;});
+    $$('#rbNav .pbtn').forEach(function(b,i){b.classList.toggle('on',i===pi);});
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  $('#burger').addEventListener('click',function(){var m=$('#mnav'),o=!m.classList.contains('show');
+    m.classList.toggle('show',o);this.setAttribute('aria-expanded',String(o));Sound.tick();});
+  $('#mnav').addEventListener('click',function(e){if(e.target.tagName==='A'){$('#mnav').classList.remove('show');Sound.tick();}});
+  $$('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(e){
+    var id=a.getAttribute('href');if(id.length<2)return;var el=$(id);if(!el)return;
+    e.preventDefault();window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset-78,behavior:RM?'auto':'smooth'});});});
+  if('IntersectionObserver' in window)new IntersectionObserver(function(en){en.forEach(function(e){topoVisible=e.isIntersecting;});},{threshold:.02}).observe(hold);
+  var hp=$('#socPanel');
+  if(!RM&&window.matchMedia&&window.matchMedia('(pointer:fine)').matches){
+    window.addEventListener('mousemove',function(e){
+      if(window.pageYOffset>780){hp.style.transform='';return;}
+      var cx=e.clientX/window.innerWidth-.5,cy=e.clientY/window.innerHeight-.5;
+      hp.style.transform='perspective(1200px) rotateY('+(cx*3.5)+'deg) rotateX('+(-cy*2.6)+'deg)';},{passive:true});
+  }
+},'scroll');
+
+/* ---------- boot + loop ---------- */
+safe(function(){syncRail();resizeTopo();buildTopo();},'boot');
+var last=Date.now();
+function loop(){
+  var now=Date.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+  if(topoVisible&&!document.hidden)drawTopo(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+if(window.ResizeObserver){try{new ResizeObserver(function(){resizeTopo();var c=calc();drawSZCharts(c);}).observe(hold);}catch(e){}}
+window.addEventListener('resize',function(){resizeTopo();var c=calc();drawSZCharts(c);});
+document.addEventListener('visibilitychange',function(){last=Date.now();});
+setTimeout(function(){toast('SSP reference ready','Press ⌘K for commands. Calculator, runbook and issue matrix are live.','info');},1100);
+})();
+</script>
+</body>
+</html>
